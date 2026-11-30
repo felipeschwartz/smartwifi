@@ -1,0 +1,244 @@
+package top.felipeschwartz.smartwifi.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
+import top.felipeschwartz.smartwifi.wifi.Band
+import top.felipeschwartz.smartwifi.wifi.Connection
+import top.felipeschwartz.smartwifi.wifi.NetworkPair
+import top.felipeschwartz.smartwifi.wifi.PairStore
+import top.felipeschwartz.smartwifi.wifi.ScanEntry
+import top.felipeschwartz.smartwifi.wifi.SuggestionManager
+import top.felipeschwartz.smartwifi.wifi.WifiMonitor
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private const val TAG = "SmartWifi"
+
+private fun requiredPermissions(): Array<String> =
+    if (Build.VERSION.SDK_INT >= 33) {
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.NEARBY_WIFI_DEVICES)
+    } else {
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+@Composable
+fun MainScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val store = remember { PairStore(context) }
+    val monitor = remember { WifiMonitor(context) }
+    val suggestions = remember { SuggestionManager(context) }
+    val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+
+    val saved = remember { store.load() }
+    var ssid24 by remember { mutableStateOf(saved.ssid24) }
+    var pass24 by remember { mutableStateOf(saved.pass24) }
+    var ssid5 by remember { mutableStateOf(saved.ssid5) }
+    var pass5 by remember { mutableStateOf(saved.pass5) }
+    val pair = NetworkPair(ssid24.trim(), pass24, ssid5.trim(), pass5)
+
+    fun hasPermissions() = requiredPermissions().all {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    var granted by remember { mutableStateOf(hasPermissions()) }
+    var connection by remember { mutableStateOf<Connection?>(null) }
+    var scan by remember { mutableStateOf<List<ScanEntry>>(emptyList()) }
+    val log = remember { mutableStateListOf<String>() }
+
+    fun addLog(msg: String) {
+        Log.i(TAG, msg)
+        log.add(0, "${timeFormat.format(Date())}  $msg")
+        if (log.size > 200) log.removeAt(log.lastIndex)
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        granted = hasPermissions()
+        addLog(if (granted) "Permissões concedidas." else "Permissões negadas.")
+    }
+
+    val currentPair by rememberUpdatedState(pair)
+
+    // Atualiza o painel a cada 2 s e registra no log quando a rede ou a banda muda.
+    LaunchedEffect(Unit) {
+        var lastKey: String? = null
+        while (true) {
+            granted = hasPermissions()
+            val now = monitor.current()
+            connection = now
+            scan = monitor.scanFor(setOf(currentPair.ssid24, currentPair.ssid5).filter { it.isNotBlank() }.toSet())
+            val key = now?.let { "${it.ssid}|${it.band}|${it.bssid}" } ?: "desconectado"
+            if (key != lastKey) {
+                addLog(
+                    if (now == null) "Desconectado do Wi-Fi."
+                    else "Conectado a ${now.ssid ?: "(nome oculto)"} em ${now.band.label}, " +
+                        "${now.rssiDbm} dBm, bssid ${now.bssid ?: "?"}"
+                )
+                lastKey = key
+            }
+            delay(2000)
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Smart Wifi — protótipo", style = MaterialTheme.typography.headlineSmall)
+
+        // --- Permissões ---
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Permissões", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (granted) "Localização e Wi-Fi próximo: concedidas."
+                    else "Faltam permissões (necessárias para ler nome da rede e varreduras)."
+                )
+                if (!granted) {
+                    Button(onClick = { permissionLauncher.launch(requiredPermissions()) }) {
+                        Text("Conceder permissões")
+                    }
+                }
+            }
+        }
+
+        // --- Cadastro do par de redes ---
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Par de redes", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = ssid24, onValueChange = { ssid24 = it },
+                    label = { Text("Nome da rede 2,4 GHz (ex.: schwartz)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = pass24, onValueChange = { pass24 = it },
+                    label = { Text("Senha 2,4 GHz") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+                OutlinedTextField(
+                    value = ssid5, onValueChange = { ssid5 = it },
+                    label = { Text("Nome da rede 5 GHz (ex.: schwartz5G)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = pass5, onValueChange = { pass5 = it },
+                    label = { Text("Senha 5 GHz") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+                OutlinedButton(onClick = {
+                    store.save(pair)
+                    addLog("Redes salvas: ${pair.ssid24} / ${pair.ssid5}")
+                }) { Text("Salvar redes") }
+            }
+        }
+
+        // --- Painel ao vivo ---
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Conexão atual (atualiza a cada 2 s)", style = MaterialTheme.typography.titleMedium)
+                val c = connection
+                if (c == null) {
+                    Text("Sem conexão Wi-Fi.")
+                } else {
+                    Text("Rede: ${c.ssid ?: "(nome indisponível — falta permissão?)"}")
+                    Text("Banda: ${c.band.label} (${c.frequencyMhz} MHz)")
+                    Text("Sinal (RSSI): ${c.rssiDbm} dBm")
+                    Text("Velocidade do link: ${c.linkSpeedMbps} Mbps (tx ${c.txSpeedMbps} / rx ${c.rxSpeedMbps})")
+                    Text("BSSID (nó da mesh): ${c.bssid ?: "indisponível"}")
+                    pair.bandOf(c.ssid)?.let { Text("Pertence ao par cadastrado: ${it.label}") }
+                }
+            }
+        }
+
+        // --- Varredura ---
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Varredura das redes do par", style = MaterialTheme.typography.titleMedium)
+                if (scan.isEmpty()) {
+                    Text("Nenhum resultado (cadastre as redes, conceda permissões e varra).")
+                } else {
+                    scan.forEach {
+                        Text("${it.ssid}  ${it.band.label}  ${it.rssiDbm} dBm  ${it.bssid}")
+                    }
+                }
+                OutlinedButton(onClick = {
+                    addLog(if (monitor.requestScan()) "Varredura pedida." else "Varredura negada/limitada pelo sistema.")
+                }) { Text("Varrer agora") }
+            }
+        }
+
+        // --- Sugestões / prioridade ---
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Sugestões e prioridade", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Envia as duas redes ao sistema e dá prioridade máxima à escolhida. " +
+                        "O Android decide se e quando troca; observe o painel e o log."
+                )
+                Button(onClick = {
+                    store.save(pair)
+                    val r = suggestions.apply(pair, Band.GHZ_24)
+                    addLog("Prioridade 2,4 GHz: ${r.message}")
+                }) { Text("Priorizar 2,4 GHz") }
+                Button(onClick = {
+                    store.save(pair)
+                    val r = suggestions.apply(pair, Band.GHZ_5)
+                    addLog("Prioridade 5 GHz: ${r.message}")
+                }) { Text("Priorizar 5 GHz") }
+                OutlinedButton(onClick = {
+                    addLog("Remover sugestões: ${suggestions.removeAll().message}")
+                }) { Text("Remover sugestões") }
+            }
+        }
+
+        // --- Log ---
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Log (mais recente primeiro)", style = MaterialTheme.typography.titleMedium)
+                if (log.isEmpty()) Text("Vazio.")
+                log.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+}

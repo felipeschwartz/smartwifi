@@ -1,0 +1,49 @@
+package top.felipeschwartz.smartwifi.wifi
+
+import android.content.Context
+
+/**
+ * Par de redes da mesma casa: uma em 2,4 GHz e outra em 5 GHz, com nomes diferentes
+ * (ex.: "schwartz" e "schwartz5G").
+ */
+data class NetworkPair(
+    val ssid24: String = "",
+    val pass24: String = "",
+    val ssid5: String = "",
+    val pass5: String = "",
+) {
+    val isComplete: Boolean
+        get() = ssid24.isNotBlank() && ssid5.isNotBlank() && ssid24 != ssid5
+
+    fun bandOf(ssid: String?): Band? = when (ssid) {
+        null -> null
+        ssid24 -> Band.GHZ_24
+        ssid5 -> Band.GHZ_5
+        else -> null
+    }
+}
+
+/**
+ * Guarda o par de redes em SharedPreferences. As senhas ficam em texto puro: aceitável só
+ * para o protótipo. Antes de qualquer versão pública, trocar por armazenamento criptografado.
+ */
+class PairStore(context: Context) {
+    private val prefs = context.applicationContext
+        .getSharedPreferences("smartwifi_pair", Context.MODE_PRIVATE)
+
+    fun load(): NetworkPair = NetworkPair(
+        ssid24 = prefs.getString("ssid24", "") ?: "",
+        pass24 = prefs.getString("pass24", "") ?: "",
+        ssid5 = prefs.getString("ssid5", "") ?: "",
+        pass5 = prefs.getString("pass5", "") ?: "",
+    )
+
+    fun save(pair: NetworkPair) {
+        prefs.edit()
+            .putString("ssid24", pair.ssid24)
+            .putString("pass24", pair.pass24)
+            .putString("ssid5", pair.ssid5)
+            .putString("pass5", pair.pass5)
+            .apply()
+    }
+}
