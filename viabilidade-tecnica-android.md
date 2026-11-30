@@ -89,6 +89,37 @@ Respostas do Felipe, tratadas como hipóteses e não como fatos:
 
 A regra automática e o serviço de "tela ligada" ficam para a segunda rodada.
 
+## Resultados dos testes (30/11/2026, Galaxy S23 Ultra ou S26, protótipo)
+
+Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é conclusão final.
+
+**Função principal (voltar ao 5 GHz sem barrar o 2,4 GHz)**
+* Sem sugestões do app, o celular ficou no 2,4 GHz (-36 dBm) por mais de 1,5 min perto do nó, mesmo com o 5 GHz forte (~-40 dBm). Esse é o problema que o app deve resolver.
+* Depois de "Priorizar 5 GHz", o celular passou para o 5 GHz em cerca de 40 s (17:38:38 para 17:39:24). Não está provado que foi pela sugestão: o evento de conexão por sugestão não apareceu (ver erro abaixo).
+
+**Sinal fraco**
+* Com o 5 GHz a -73/-74 dBm e o 2,4 GHz priorizado, o celular ficou no 5 GHz por mais de 2 min. Só trocou para o 2,4 GHz cerca de 20 s depois de "Remover sugestões", e a causa não ficou clara (a remoção ou o sinal ter piorado). Só a prioridade provavelmente não tira o celular de um 5 GHz fraco.
+* Com o 5 GHz priorizado, o celular ficou nele a -70/-72 dBm e não deixou o 2,4 GHz entrar. Risco: priorizar o 5 GHz o tempo todo barra o 2,4 GHz. A regra deve baixar a prioridade do 5 GHz quando o sinal dele enfraquecer.
+
+**Remover e reenviar sugestões**
+* Derruba a conexão atual e o sistema reconecta na banda oposta (2 amostras: 17:41:09 e 17:41:29). Pode ser uma alavanca de troca rápida. Precisa de mais amostras.
+
+**Outras observações**
+* Roaming entre os nós da mesh funciona pelo sistema, mesmo a -70 dBm.
+* O 2,4 GHz mostra sinal 13 a 15 dB mais forte que o 5 GHz no mesmo nó. Não comparar entre bandas.
+* Em trocas de rede aparecem leituras transitórias (nome oculto, BSSID vazio ou 00:00..., RSSI -127). O decisor deve ignorá-las.
+* Alternância rápida entre bandas (5 vezes em 25 s, 17:39:42 a 17:40:06) sem toque nos botões: a regra precisa de histerese e de tempo mínimo.
+* O app aparece como autorizado a sugerir redes (a lista do sistema mostra as sugestões), mas nenhum aviso de aprovação apareceu na rodada 1.
+* "Ver sugestões do sistema" lista as sugestões guardadas (Android 13+).
+
+**Erro corrigido no protótipo:** o evento "conectou por sugestão" não chegava porque faltava `setIsAppInteractionRequired(true)`. Corrigido na branch; ainda não testado.
+
+**Pendente**
+* Repetir o teste de voltar ao 5 GHz com o evento ativo (3 repetições).
+* Rodada 2: só as sugestões do app, sem as redes salvas no sistema. O usuário já a fez, mas o resultado ainda não foi analisado.
+* Testar a alavanca de remover/reenviar sugestões como troca forçada.
+* Botões "Priorizar 2,4 GHz / 5 GHz" são ferramentas de teste e não existem no app final.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
