@@ -1,0 +1,100 @@
+# Smart Wifi — Viabilidade técnica no Android
+
+Registrado em 30/11/2026
+Concorrente analisado: SmartWiFiSelector
+
+> Nota: este arquivo foi recriado a partir do histórico da conversa. A versão original (com as 8 hipóteses completas e a seção "Desenho do app") não estava no repositório. Os trechos marcados com **[RECONSTRUIR]** precisam ser refeitos.
+
+## Concorrente: SmartWiFiSelector
+
+* Play Store: https://play.google.com/store/apps/details?id=com.tartar.strongestwifi
+* Troca para a rede com sinal mais forte (RSSI), com limiar configurável (ex.: ~20% mais forte), intervalo de scan ajustável, exclusão de redes, preferência por 5 GHz, modo sono e fallback para dados móveis.
+* App pago, com trial de 7 dias, cerca de 1,13 mil avaliações; última atualização em 23/07/2022.
+* Problemas relatados: parou de trocar sozinho em aparelhos mais novos e o gerenciador de bateria mata o serviço em segundo plano.
+* Lacuna: decide só pelo sinal, não pela qualidade real da conexão.
+
+## Restrições do Android (2026)
+
+### 1. App comum não troca de rede diretamente
+
+* Desde o Android 10, a configuração manual da lista de redes Wi-Fi é restrita a apps de sistema e DPCs (device owner/profile owner).
+* `enableNetwork()`, `disableNetwork()`, `reconnect()`, `disconnect()`, `removeNetwork()` e `reassociate()` sempre retornam `false` para apps com target 29+.
+* `setWifiEnabled()` também retorna `false`; o recomendado é abrir o painel de configurações (`Settings.Panel.ACTION_WIFI`).
+* Desde 31/08/2026, apps novos e atualizações no Google Play precisam ter target Android 16 (API 36). Não dá para usar um target antigo como atalho.
+
+### 2. Alternativa: API de sugestões (`WifiNetworkSuggestion`)
+
+* O app informa credenciais e prioridades (`setPriority`, `setPriorityGroup`), mas quem escolhe é o sistema.
+* O usuário aprova o app (por app, não por rede): no Android 11+ aparece uma caixa de diálogo com o app em primeiro plano ou uma notificação em segundo plano.
+* O app precisa da senha da rede; não consegue ler as redes que o usuário já salvou.
+* Se o usuário se desconectar manualmente de uma rede sugerida, ela deixa de ser considerada para conexão automática por um tempo.
+* **minSdk 31 (Android 12)**: o ajuste de prioridade das sugestões só existe a partir da API 31. Escrito de memória; conferir na documentação oficial antes de criar o projeto. Confirmar a versão do Android do S20 FE (saiu com Android 10).
+
+### 3. Limites de varredura (scan)
+
+* Em primeiro plano: rajada de até 4 varreduras e, depois, cerca de 1 a cada 30 s. Quando há limitação, o Android devolve os resultados anteriores em vez de dar erro.
+* Em segundo plano: varreduras completas só algumas vezes por hora; o Android Vitals considera excessivo mais de 4 por hora.
+* Dá para ouvir passivamente o broadcast `SCAN_RESULTS_AVAILABLE_ACTION` (varreduras feitas por outros apps ou pelo sistema).
+* Exige permissão de localização; em segundo plano, também `ACCESS_BACKGROUND_LOCATION` e serviço em primeiro plano.
+
+### 4. Medição de performance
+
+* Só dá para medir latência, perda de pacotes e vazão da rede conectada no momento.
+* De redes onde o aparelho não está conectado, só se obtém o sinal (RSSI) via varredura.
+
+## Direções possíveis
+
+1. Monitorar continuamente a qualidade da conexão atual (latência, perda, vazão).
+2. Quando a qualidade cair: (a) ajustar a prioridade das redes cadastradas no app via sugestões, ou (b) notificar o usuário e abrir o painel de Wi-Fi para trocar com um toque.
+3. Diferencial: histórico de desempenho por rede/BSSID (por horário, por local) e, eventualmente, dados compartilhados entre usuários, para decidir por qualidade real e não só pelo sinal.
+4. Stack: em React Native/Expo, a parte de Wi-Fi exige módulo nativo em Kotlin (development build; não funciona no Expo Go).
+5. iOS: ainda mais restrito; não permite listar as redes próximas.
+
+## Decisões (30/11/2026)
+
+* **Plataforma:** só Android. Uso próprio e da família; Play Store fica para depois.
+* **Redes:** cada rede 5 GHz tem seu par 2,4 GHz com nomes diferentes (ex.: `schwartz` e `schwartz5G`). Isso é uma regra do app e dispensa a distinção por BSSID.
+* **Mesh:** a rede da casa é mesh. Cada nó tem seu BSSID, mas o nome por banda é o mesmo. O app decide só entre 5 GHz e 2,4 GHz; a troca entre nós é do roaming do sistema. Registrar o nó atual no histórico.
+* **Troca:** automática, pela API de sugestões. Plano B: notificação + painel de Wi-Fi.
+* **Regra:** sai do 5 GHz quando o sinal chega a ~1 ou 2 barras, mesmo com a conexão funcionando. Usar dBm, não barras.
+  * Histerese: sai abaixo de -75 dBm, volta acima de -65 dBm (palpites, a calibrar), exigindo que a condição se mantenha por alguns segundos.
+  * Não comparar RSSI entre bandas; olhar o 5 GHz isoladamente.
+  * A volta ao 5 GHz depende do RSSI de varreduras, então tende a ser mais lenta que a ida.
+* **Tela:** o app só age com a tela ligada. Ligou a tela, varre, e se o 5 GHz estiver com bom sinal, troca. Para receber o aviso de tela ligada, o app precisa de serviço em primeiro plano (notificação fixa).
+* **Linguagem:** Kotlin nativo, minSdk 31. Pacote sugerido: `com.felipeschwartz.smartwifi`.
+* **Aparelhos de teste:** Galaxy S23 Ultra, S26, S21 FE e S20 FE (começar por S23 Ultra ou S26).
+* **Ambiente:** Android Studio no Linux; projeto fora de pastas sincronizadas. A pessoa cria o esqueleto no Android Studio, o código é escrito por aqui.
+
+## Hipóteses do protótipo (a confirmar nos aparelhos)
+
+Respostas do Felipe, tratadas como hipóteses e não como fatos:
+
+1. Subir a prioridade de `schwartz` faz o sistema sair do `schwartz5G` mesmo com a conexão ainda funcionando (sinal fraco, 1 ou 2 barras).
+2. Com a tela apagada, nada acontece; com a tela ligada, a troca ocorre após a varredura.
+3. As redes já salvas no sistema não atrapalham (risco: podem ter preferência sobre as sugestões).
+4. A One UI suspende o app em segundo plano (provável; mitigar com isenção da otimização de bateria e serviço em primeiro plano).
+
+**[RECONSTRUIR]** As outras 4 hipóteses da versão original não estão no histórico.
+
+## Desenho do app
+
+**[RECONSTRUIR]** A seção original cobria: conceitos (par de redes, estado atual, preferência, regra com histerese; prioridade 0 = mais alta), telas (Início, Redes, Regras, Diagnóstico com log exportável, Permissões), componentes (monitor da rede atual, leitor de varredura, enviador de sugestões, decisor puro e testável, serviço em primeiro plano reagindo à tela ligando), fluxo da automação, permissões (tipo do serviço em primeiro plano a confirmar) e quatro fases (sondagem manual, automação, medição de qualidade real, acabamento).
+
+## Primeiro protótipo
+
+* Tela para cadastrar um par de redes (2,4 GHz e 5 GHz) com senha
+* Pedido de permissão de localização e aprovação das sugestões
+* Painel ao vivo com banda, RSSI e velocidade do link da rede atual
+* Botão manual para alternar a prioridade entre as redes
+
+A regra automática e o serviço de "tela ligada" ficam para a segunda rodada.
+
+## Fontes
+
+* Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
+* Visão geral da infraestrutura Wi-Fi: https://developer.android.com/develop/connectivity/wifi/wifi-infrastructure
+* Mudanças de privacidade do Android 10: https://developer.android.com/about/versions/10/privacy/changes
+* Visão geral de varredura Wi-Fi: https://developer.android.com/develop/connectivity/wifi/wifi-scan
+* Varredura excessiva em segundo plano (Vitals): https://developer.android.com/topic/performance/vitals/bg-wifi
+* Limitação de scan (WiFiAnalyzer): https://github.com/VREMSoftwareDevelopment/WiFiAnalyzer/wiki/Android-Wi%E2%80%90Fi-scanning-throttling
+* Requisito de target API do Google Play: https://developer.android.com/google/play/requirements/target-sdk
