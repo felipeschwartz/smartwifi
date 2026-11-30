@@ -1,6 +1,7 @@
 package top.felipeschwartz.smartwifi.wifi
 
 import android.content.Context
+import android.os.Build
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSuggestion
 
@@ -45,6 +46,20 @@ class SuggestionManager(context: Context) {
             ok = status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS,
             message = describe(status),
         )
+    }
+
+    /** Descreve as sugestões que o sistema guarda em nome do app (precisa de Android 13+). */
+    fun listCurrent(): List<String> {
+        if (Build.VERSION.SDK_INT < 33) return listOf("Listagem exige Android 13 ou mais novo.")
+        return try {
+            val list = wifi.networkSuggestions
+            if (list.isEmpty()) listOf("O sistema não guarda nenhuma sugestão deste app.")
+            else list.map {
+                "Sistema guarda: ${it.ssid} prioridade=${it.priority} autojoin=${it.isInitialAutojoinEnabled}"
+            }
+        } catch (e: Exception) {
+            listOf("Não foi possível listar: ${e.message}")
+        }
     }
 
     private fun build(ssid: String, pass: String, priority: Int): WifiNetworkSuggestion {

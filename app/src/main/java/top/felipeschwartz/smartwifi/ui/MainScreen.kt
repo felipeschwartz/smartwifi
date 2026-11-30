@@ -1,6 +1,11 @@
 package top.felipeschwartz.smartwifi.ui
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.wifi.WifiManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
@@ -20,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -92,6 +98,22 @@ fun MainScreen(modifier: Modifier = Modifier) {
     }
 
     val currentPair by rememberUpdatedState(pair)
+
+    // O sistema avisa o app quando se conecta a uma rede que veio das suas sugestões.
+    DisposableEffect(Unit) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                addLog("EVENTO: o sistema conectou usando uma sugestão deste app.")
+            }
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(WifiManager.ACTION_WIFI_NETWORK_SUGGESTION_POST_CONNECTION),
+            ContextCompat.RECEIVER_EXPORTED,
+        )
+        onDispose { context.unregisterReceiver(receiver) }
+    }
 
     // Atualiza o painel a cada 2 s e registra no log quando a rede ou a banda muda.
     LaunchedEffect(Unit) {
@@ -229,6 +251,9 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 OutlinedButton(onClick = {
                     addLog("Remover sugestões: ${suggestions.removeAll().message}")
                 }) { Text("Remover sugestões") }
+                OutlinedButton(onClick = {
+                    suggestions.listCurrent().forEach { addLog(it) }
+                }) { Text("Ver sugestões do sistema") }
             }
         }
 
