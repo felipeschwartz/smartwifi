@@ -67,6 +67,8 @@ class SuggestionManager(context: Context) {
             .setSsid(ssid)
             .setPriority(priority)
             .setIsInitialAutojoinEnabled(true)
+            // Sem isto o sistema não avisa o app quando conecta por uma sugestão (EVENTO no log).
+            .setIsAppInteractionRequired(true)
         if (pass.isNotEmpty()) builder.setWpa2Passphrase(pass)
         return builder.build()
     }
