@@ -95,6 +95,15 @@ class DeciderTest {
     }
 
     @Test
+    fun resetRestartsTheWaitingTime() {
+        val d = Decider()
+        d.evaluate(on5(0, -80), rules)
+        d.reset() // a tela apagou e ligou de novo
+        assertEquals(Decision.NONE, d.evaluate(on5(60_000, -80), rules).decision) // recomeça a contar
+        assertEquals(Decision.GO_24, d.evaluate(on5(70_000, -80), rules).decision)
+    }
+
+    @Test
     fun customLimitsAreRespected() {
         val d = Decider()
         val strict = Rules(leave5Dbm = -60, holdLeaveMs = 0)

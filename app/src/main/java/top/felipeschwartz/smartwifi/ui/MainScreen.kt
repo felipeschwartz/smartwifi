@@ -5,11 +5,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.net.wifi.WifiManager
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.Build
-import android.os.SystemClock
-import android.util.Log
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -44,10 +44,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
-import top.felipeschwartz.smartwifi.rules.Decider
-import top.felipeschwartz.smartwifi.rules.Decision
-import top.felipeschwartz.smartwifi.rules.Rules
-import top.felipeschwartz.smartwifi.rules.Sample
+import top.felipeschwartz.smartwifi.AppLog
+import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.Connection
 import top.felipeschwartz.smartwifi.wifi.InternetState
@@ -56,15 +54,14 @@ import top.felipeschwartz.smartwifi.wifi.PairStore
 import top.felipeschwartz.smartwifi.wifi.ScanEntry
 import top.felipeschwartz.smartwifi.wifi.SuggestionManager
 import top.felipeschwartz.smartwifi.wifi.WifiMonitor
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
-private const val TAG = "SmartWifi"
 
 private fun requiredPermissions(): Array<String> =
     if (Build.VERSION.SDK_INT >= 33) {
-        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.NEARBY_WIFI_DEVICES)
+        arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.NEARBY_WIFI_DEVICES,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
     } else {
         arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     }
@@ -75,7 +72,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
     val store = remember { PairStore(context) }
     val monitor = remember { WifiMonitor(context) }
     val suggestions = remember { SuggestionManager(context) }
-    val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+    val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
 
     val saved = remember { store.load() }
     var ssid24 by remember { mutableStateOf(saved.ssid24) }
@@ -84,20 +81,58 @@ fun MainScreen(modifier: Modifier = Modifier) {
     var pass5 by remember { mutableStateOf(saved.pass5) }
     val pair = NetworkPair(ssid24.trim(), pass24, ssid5.trim(), pass5)
 
+    val savedRules = remember { store.loadRules() }
+    var leaveText by remember { mutableStateOf(savedRules.leave5Dbm.toString()) }
+    var returnText by remember { mutableStateOf(savedRules.return5Dbm.toString()) }
+
+    fun saveRules() {
+        store.saveRules(
+            leave5Dbm = leaveText.trim().toIntOrNull() ?: -75,
+            return5Dbm = returnText.trim().toIntOrNull() ?: -65,
+        )
+    }
+
     fun hasPermissions() = requiredPermissions().all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
+
+    fun isBatteryExempt() = powerManager.isIgnoringBatteryOptimizations(context.packageName)
 
     var granted by remember { mutableStateOf(hasPermissions()) }
     var connection by remember { mutableStateOf<Connection?>(null) }
     var scan by remember { mutableStateOf<List<ScanEntry>>(emptyList()) }
     var internet by remember { mutableStateOf<InternetState?>(null) }
-    val log = remember { mutableStateListOf<String>() }
+    var autoOn by remember { mutableStateOf(store.autoEnabled) }
+    var serviceRunning by remember { mutableStateOf(WifiGuardService.running) }
+    var batteryExempt by remember { mutableStateOf(isBatteryExempt()) }
 
-    fun addLog(msg: String) {
-        Log.i(TAG, msg)
-        log.add(0, "${timeFormat.format(Date())}  $msg")
-        if (log.size > 200) log.removeAt(log.lastIndex)
+    fun addLog(msg: String) = AppLog.add(msg)
+
+    fun startGuard() {
+        store.save(pair)
+        saveRules()
+        ContextCompat.startForegroundService(context, Intent(context, WifiGuardService::class.java))
+    }
+
+    fun stopGuard() {
+        context.stopService(Intent(context, WifiGuardService::class.java))
+    }
+
+    fun requestBatteryExemption() {
+        try {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:${context.packageName}"),
+                )
+            )
+        } catch (e: Exception) {
+            try {
+                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (e2: Exception) {
+                addLog("Não consegui abrir as configurações de bateria: ${e2.message}")
+            }
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -109,24 +144,23 @@ fun MainScreen(modifier: Modifier = Modifier) {
 
     val currentPair by rememberUpdatedState(pair)
 
-    // Automação: decide sozinha quando trocar de banda (só com o app aberto, nesta etapa).
-    var autoOn by remember { mutableStateOf(false) }
-    var leaveText by remember { mutableStateOf("-75") }
-    var returnText by remember { mutableStateOf("-65") }
-    val currentAuto by rememberUpdatedState(autoOn)
-    val currentRules by rememberUpdatedState(
-        Rules(
-            leave5Dbm = leaveText.trim().toIntOrNull() ?: -75,
-            return5Dbm = returnText.trim().toIntOrNull() ?: -65,
-        )
-    )
-    val decider = remember { Decider() }
+    // Se a automação ficou ligada e o serviço não está rodando (ex.: o app foi reaberto
+    // depois de reiniciar o celular), religa o serviço.
+    LaunchedEffect(Unit) {
+        if (store.autoEnabled && !WifiGuardService.running && hasPermissions() && store.load().isComplete) {
+            addLog("AUTO: religando o serviço.")
+            startGuard()
+        }
+    }
 
     // O sistema avisa o app quando se conecta a uma rede que veio das suas sugestões.
+    // Com o serviço rodando, é ele quem registra o evento (para não duplicar no log).
     DisposableEffect(Unit) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
-                addLog("EVENTO: o sistema conectou usando uma sugestão deste app.")
+                if (!WifiGuardService.running) {
+                    addLog("EVENTO: o sistema conectou usando uma sugestão deste app.")
+                }
             }
         }
         ContextCompat.registerReceiver(
@@ -139,12 +173,14 @@ fun MainScreen(modifier: Modifier = Modifier) {
     }
 
     // Atualiza o painel a cada 2 s e registra no log quando a rede ou a banda muda.
+    // (A decisão de trocar de banda é do serviço, não daqui.)
     LaunchedEffect(Unit) {
         var lastKey: String? = null
-        var lastScanMs = 0L
         var lastNetKey: String? = null
         while (true) {
             granted = hasPermissions()
+            serviceRunning = WifiGuardService.running
+            batteryExempt = isBatteryExempt()
             val now = monitor.current()
             connection = now
             val net = monitor.internet()
@@ -159,29 +195,9 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 addLog("INTERNET: sai pelo ${net.via}; $wifiText.")
                 lastNetKey = netKey
             }
-            val entries = monitor.scanFor(setOf(currentPair.ssid24, currentPair.ssid5).filter { it.isNotBlank() }.toSet())
-            scan = entries
-
-            if (currentAuto && currentPair.isComplete && granted) {
-                val nowMs = SystemClock.elapsedRealtime()
-                // Pede varredura a cada 30 s (o Android limita a frequência).
-                if (nowMs - lastScanMs >= 30_000) {
-                    monitor.requestScan()
-                    lastScanMs = nowMs
-                }
-                val stable = now != null && now.state == "COMPLETED" && now.rssiDbm > -127
-                val band = if (stable) currentPair.bandOf(now?.ssid) else null
-                val best5 = entries
-                    .filter { it.ssid == currentPair.ssid5 && it.ageMs < 60_000 }
-                    .maxOfOrNull { it.rssiDbm }
-                val outcome = decider.evaluate(Sample(nowMs, band, now?.rssiDbm, best5), currentRules)
-                if (outcome.decision != Decision.NONE) {
-                    val target = if (outcome.decision == Decision.GO_24) Band.GHZ_24 else Band.GHZ_5
-                    addLog("AUTO: ${outcome.reason}")
-                    addLog("AUTO: ${suggestions.apply(currentPair, target).message}")
-                    decider.onSwitched(nowMs)
-                }
-            }
+            scan = monitor.scanFor(
+                setOf(currentPair.ssid24, currentPair.ssid5).filter { it.isNotBlank() }.toSet()
+            )
             val key = now?.let { "${it.ssid}|${it.band}|${it.bssid}|${it.state}" } ?: "desconectado"
             if (key != lastKey) {
                 addLog(
@@ -208,8 +224,8 @@ fun MainScreen(modifier: Modifier = Modifier) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Permissões", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (granted) "Localização e Wi-Fi próximo: concedidas."
-                    else "Faltam permissões (necessárias para ler nome da rede e varreduras)."
+                    if (granted) "Localização, Wi-Fi próximo e notificações: concedidas."
+                    else "Faltam permissões (localização e Wi-Fi próximo para ler redes; notificações para o aviso do serviço)."
                 )
                 if (!granted) {
                     Button(onClick = { permissionLauncher.launch(requiredPermissions()) }) {
@@ -297,10 +313,10 @@ fun MainScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        // --- Sugestões / prioridade ---
+        // --- Sugestões / prioridade (ferramentas de teste) ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Sugestões e prioridade", style = MaterialTheme.typography.titleMedium)
+                Text("Sugestões e prioridade (teste manual)", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "Envia as duas redes ao sistema e dá prioridade máxima à escolhida. " +
                         "O Android decide se e quando troca; observe o painel e o log."
@@ -324,31 +340,50 @@ fun MainScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        // --- Automação ---
+        // --- Automação (serviço em segundo plano) ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Automação (só com o app aberto e a tela ligada)", style = MaterialTheme.typography.titleMedium)
+                Text("Automação em segundo plano", style = MaterialTheme.typography.titleMedium)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Switch(checked = autoOn, onCheckedChange = {
-                        autoOn = it
-                        addLog(
-                            if (it) "AUTO: ligada (sai do 5 GHz abaixo de ${currentRules.leave5Dbm} dBm, " +
-                                "volta a partir de ${currentRules.return5Dbm} dBm)"
-                            else "AUTO: desligada"
-                        )
+                    Switch(checked = autoOn, onCheckedChange = { on ->
+                        if (on) {
+                            if (!granted) {
+                                addLog("AUTO: conceda as permissões antes de ligar.")
+                            } else if (!pair.isComplete) {
+                                addLog("AUTO: preencha os nomes das duas redes (diferentes entre si) antes de ligar.")
+                            } else {
+                                autoOn = true
+                                store.autoEnabled = true
+                                startGuard()
+                                addLog(
+                                    "AUTO: ligada (sai do 5 GHz abaixo de ${store.loadRules().leave5Dbm} dBm, " +
+                                        "volta a partir de ${store.loadRules().return5Dbm} dBm)."
+                                )
+                            }
+                        } else {
+                            autoOn = false
+                            store.autoEnabled = false
+                            stopGuard()
+                            addLog("AUTO: desligada.")
+                        }
                     })
                     Text(if (autoOn) "Ligada" else "Desligada")
                 }
+                Text(
+                    if (serviceRunning) "Serviço em execução (age só com a tela ligada)."
+                    else "Serviço parado.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 OutlinedTextField(
-                    value = leaveText, onValueChange = { leaveText = it },
+                    value = leaveText, onValueChange = { leaveText = it; saveRules() },
                     label = { Text("Sair do 5 GHz abaixo de (dBm)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = returnText, onValueChange = { returnText = it },
+                    value = returnText, onValueChange = { returnText = it; saveRules() },
                     label = { Text("Voltar ao 5 GHz a partir de (dBm)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
@@ -357,6 +392,15 @@ fun MainScreen(modifier: Modifier = Modifier) {
                         "mínimo de 60 s entre trocas. Cada troca causa uma queda de 4 a 5 s.",
                     style = MaterialTheme.typography.bodySmall,
                 )
+                Text(
+                    if (batteryExempt) "Bateria: app isento da otimização (ok)."
+                    else "Bateria: o app NÃO está isento. A Samsung pode suspender o serviço.",
+                )
+                if (!batteryExempt) {
+                    OutlinedButton(onClick = { requestBatteryExemption() }) {
+                        Text("Isentar da otimização de bateria")
+                    }
+                }
             }
         }
 
@@ -364,8 +408,8 @@ fun MainScreen(modifier: Modifier = Modifier) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Log (mais recente primeiro)", style = MaterialTheme.typography.titleMedium)
-                if (log.isEmpty()) Text("Vazio.")
-                log.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (AppLog.lines.isEmpty()) Text("Vazio.")
+                AppLog.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }
     }

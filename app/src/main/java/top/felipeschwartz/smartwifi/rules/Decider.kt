@@ -95,6 +95,9 @@ class Decider {
         resetTimers()
     }
 
+    /** Zera as esperas (por exemplo, quando a tela apagou e ligou de novo). */
+    fun reset() = resetTimers()
+
     private fun resetTimers() {
         weakSinceMs = null
         goodSinceMs = null

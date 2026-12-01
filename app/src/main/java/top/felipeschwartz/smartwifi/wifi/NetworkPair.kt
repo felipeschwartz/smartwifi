@@ -1,6 +1,7 @@
 package top.felipeschwartz.smartwifi.wifi
 
 import android.content.Context
+import top.felipeschwartz.smartwifi.rules.Rules
 
 /**
  * Par de redes da mesma casa: uma em 2,4 GHz e outra em 5 GHz, com nomes diferentes
@@ -37,6 +38,23 @@ class PairStore(context: Context) {
         ssid5 = prefs.getString("ssid5", "") ?: "",
         pass5 = prefs.getString("pass5", "") ?: "",
     )
+
+    /** Limiares da regra (os demais parâmetros ficam nos valores padrão). */
+    fun loadRules(): Rules = Rules(
+        leave5Dbm = prefs.getInt("leave5", -75),
+        return5Dbm = prefs.getInt("return5", -65),
+    )
+
+    fun saveRules(leave5Dbm: Int, return5Dbm: Int) {
+        prefs.edit().putInt("leave5", leave5Dbm).putInt("return5", return5Dbm).apply()
+    }
+
+    /** Se o usuário deixou a automação ligada (para religar o serviço quando o app abrir). */
+    var autoEnabled: Boolean
+        get() = prefs.getBoolean("auto", false)
+        set(value) {
+            prefs.edit().putBoolean("auto", value).apply()
+        }
 
     fun save(pair: NetworkPair) {
         prefs.edit()

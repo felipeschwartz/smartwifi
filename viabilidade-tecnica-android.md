@@ -157,6 +157,13 @@ Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é c
 * Testar a alavanca de remover/reenviar sugestões como troca forçada.
 * Botões "Priorizar 2,4 GHz / 5 GHz" são ferramentas de teste e não existem no app final.
 
+## Serviço em segundo plano (01/12/2026, ainda não testado no aparelho)
+
+* `WifiGuardService`: serviço em primeiro plano (tipo `location`) com notificação fixa. Escuta o aviso de tela ligada/apagada; com a tela ligada roda a regra a cada 2 s (varredura a cada 30 s), com a tela apagada fica em espera. Ao ligar a tela a espera do decisor recomeça do zero.
+* Limiares e o estado "automação ligada" ficam gravados no aparelho; o serviço os lê. A tela só liga/desliga o serviço e mostra o log compartilhado.
+* Permissões novas: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. A tela tem botão para pedir a isenção da otimização de bateria.
+* Pontos a verificar: se a One UI suspende o serviço mesmo com a isenção; se a varredura e a leitura da rede funcionam com o app em segundo plano; se o serviço sobrevive à tela apagada por horas; religar depois de reiniciar o celular só acontece ao abrir o app (inicialização automática não implementada: serviços do tipo `location` são restritos ao iniciar pelo boot).
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
