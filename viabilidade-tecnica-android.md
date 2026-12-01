@@ -164,6 +164,16 @@ Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é c
 * Permissões novas: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. A tela tem botão para pedir a isenção da otimização de bateria.
 * Pontos a verificar: se a One UI suspende o serviço mesmo com a isenção; se a varredura e a leitura da rede funcionam com o app em segundo plano; se o serviço sobrevive à tela apagada por horas; religar depois de reiniciar o celular só acontece ao abrir o app (inicialização automática não implementada: serviços do tipo `location` são restritos ao iniciar pelo boot).
 
+### Serviço em segundo plano: primeiro teste (01/12/2026, 14:25 a 14:29, Galaxy S23 Ultra ou S26)
+
+* Permissões concedidas, app isento da otimização de bateria, automação ligada às 14:26:26.
+* O serviço acompanhou a tela: em espera às 14:26:55 e 14:28:36 (tela apagou), ativo às 14:27:57 e 14:29:10 (tela ligou).
+* Saída do 5 GHz fraco: tela ligou às 14:27:57; às 14:28:07 (10 s depois, com o 5 GHz a -82 dBm) a regra decidiu; conectou no 2,4 GHz às 14:28:13 (6 s) e a internet ficou validada pelo Wi-Fi às 14:28:17.
+* Volta ao 5 GHz: tela ligou às 14:29:10; às 14:29:30 a regra decidiu (5 GHz visto a -35 dBm por 16 s); conectou às 14:29:34 e a internet ficou validada às 14:29:36.
+* O evento de conexão por sugestão passou a ser registrado pelo serviço.
+* A espera recomeça do zero quando a tela liga (a primeira decisão sai 10 a 20 s depois de ligar a tela).
+* Não verificado neste teste: se o app foi fechado dos recentes, notificação por longos períodos, tela apagada por horas, reinício do aparelho.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
