@@ -172,7 +172,8 @@ Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é c
 * Volta ao 5 GHz: tela ligou às 14:29:10; às 14:29:30 a regra decidiu (5 GHz visto a -35 dBm por 16 s); conectou às 14:29:34 e a internet ficou validada às 14:29:36.
 * O evento de conexão por sugestão passou a ser registrado pelo serviço.
 * A espera recomeça do zero quando a tela liga (a primeira decisão sai 10 a 20 s depois de ligar a tela).
-* Não verificado neste teste: se o app foi fechado dos recentes, notificação por longos períodos, tela apagada por horas, reinício do aparelho.
+* Informado pelo usuário: antes de se afastar do roteador, o app foi fechado por completo (removido dos recentes); a notificação continuou ativa e as trocas acima aconteceram com o app fechado. O app só foi reaberto longe do roteador para olhar o sinal.
+* Não verificado: notificação por longos períodos, tela apagada por horas, reinício do aparelho.
 
 ## Fontes
 
