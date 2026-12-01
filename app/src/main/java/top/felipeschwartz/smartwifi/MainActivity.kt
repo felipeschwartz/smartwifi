@@ -14,6 +14,7 @@ import top.felipeschwartz.smartwifi.ui.theme.SmartWifiTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLog.init(this)
         enableEdgeToEdge()
         setContent {
             SmartWifiTheme {

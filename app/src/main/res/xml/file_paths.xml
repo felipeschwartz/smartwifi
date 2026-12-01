@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Pasta interna do app (filesDir): onde fica o log exportado para compartilhar -->
+    <files-path name="logs" path="." />
+</paths>

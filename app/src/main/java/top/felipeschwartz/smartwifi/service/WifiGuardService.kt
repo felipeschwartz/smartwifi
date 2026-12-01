@@ -80,6 +80,7 @@ class WifiGuardService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLog.init(this)
         store = PairStore(this)
         monitor = WifiMonitor(this)
         suggestions = SuggestionManager(this)

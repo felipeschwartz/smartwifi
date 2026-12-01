@@ -175,6 +175,11 @@ Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é c
 * Informado pelo usuário: antes de se afastar do roteador, o app foi fechado por completo (removido dos recentes); a notificação continuou ativa e as trocas acima aconteceram com o app fechado. O app só foi reaberto longe do roteador para olhar o sinal.
 * Não verificado: notificação por longos períodos, tela apagada por horas, reinício do aparelho.
 
+### Log em arquivo (01/12/2026, ainda não testado no aparelho)
+
+* O log é gravado também em arquivo (`smartwifi.log`, girado em 512 KB; o anterior fica em `smartwifi.log.1`) e recarregado quando o app abre. Cada início de processo registra a linha `PROCESSO: o app iniciou (processo novo)`: se aparecer no meio do dia sem o usuário ter aberto o app, o Android encerrou o processo (é o sinal de que a Samsung matou o serviço).
+* Botões "Compartilhar log" (envia o arquivo completo por `FileProvider`) e "Limpar log".
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

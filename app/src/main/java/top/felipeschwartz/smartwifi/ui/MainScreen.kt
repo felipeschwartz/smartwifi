@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.delay
 import top.felipeschwartz.smartwifi.AppLog
 import top.felipeschwartz.smartwifi.service.WifiGuardService
@@ -132,6 +133,26 @@ fun MainScreen(modifier: Modifier = Modifier) {
             } catch (e2: Exception) {
                 addLog("Não consegui abrir as configurações de bateria: ${e2.message}")
             }
+        }
+    }
+
+    fun shareLog() {
+        val file = AppLog.exportFile()
+        if (file == null || file.length() == 0L) {
+            addLog("Log vazio ou indisponível para compartilhar.")
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Smart Wifi - log")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(send, "Compartilhar log"))
+        } catch (e: Exception) {
+            addLog("Não consegui compartilhar o log: ${e.message}")
         }
     }
 
@@ -408,6 +429,14 @@ fun MainScreen(modifier: Modifier = Modifier) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Log (mais recente primeiro)", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Também é gravado em arquivo (até ~1 MB) e sobrevive se o Android encerrar o app.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { shareLog() }) { Text("Compartilhar log") }
+                    OutlinedButton(onClick = { AppLog.clear() }) { Text("Limpar log") }
+                }
                 if (AppLog.lines.isEmpty()) Text("Vazio.")
                 AppLog.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
