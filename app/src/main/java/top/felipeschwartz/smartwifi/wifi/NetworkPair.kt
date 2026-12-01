@@ -31,10 +31,10 @@ data class NetworkPair(
 class PairStore(context: Context) {
     companion object {
         /** Segundos com o 5 GHz fraco antes de sair (ajustável na tela). */
-        const val DEFAULT_HOLD_LEAVE_S = 5
+        const val DEFAULT_HOLD_LEAVE_S = 6
 
         /** Segundos com o 5 GHz bom antes de voltar (ajustável na tela). */
-        const val DEFAULT_HOLD_RETURN_S = 8
+        const val DEFAULT_HOLD_RETURN_S = 6
     }
 
     private val prefs = context.applicationContext

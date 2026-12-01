@@ -182,7 +182,7 @@ Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é c
 
 ### Esperas ajustáveis (01/12/2026)
 
-* As esperas para sair do 5 GHz fraco e para voltar ao 5 GHz bom passaram a ser ajustáveis na tela (segundos) e a ter padrão menor: 5 s para sair e 8 s para voltar (antes 10 s e 15 s). Intervalo mínimo entre trocas continua 60 s.
+* As esperas para sair do 5 GHz fraco e para voltar ao 5 GHz bom passaram a ser ajustáveis na tela (segundos) e a ter padrão menor: 6 s para sair e 6 s para voltar (antes 10 s e 15 s). Intervalo mínimo entre trocas continua 60 s.
 * A volta ao 5 GHz ainda depende de uma varredura recente (3 a 5 s, limitada pelo Android); a saída usa o sinal da conexão atual e não precisa de varredura.
 
 ## Fontes
