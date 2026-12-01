@@ -14,6 +14,8 @@ data class Connection(
     val linkSpeedMbps: Int,
     val txSpeedMbps: Int,
     val rxSpeedMbps: Int,
+    /** Estado da associação (COMPLETED = conectado de fato; ASSOCIATING/FOUR_WAY_HANDSHAKE = a meio caminho). */
+    val state: String,
 )
 
 /** Uma rede vista na varredura. */
@@ -50,6 +52,7 @@ class WifiMonitor(context: Context) {
             linkSpeedMbps = info.linkSpeed,
             txSpeedMbps = info.txLinkSpeedMbps,
             rxSpeedMbps = info.rxLinkSpeedMbps,
+            state = info.supplicantState?.name ?: "?",
         )
     }
 

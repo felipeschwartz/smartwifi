@@ -123,12 +123,12 @@ fun MainScreen(modifier: Modifier = Modifier) {
             val now = monitor.current()
             connection = now
             scan = monitor.scanFor(setOf(currentPair.ssid24, currentPair.ssid5).filter { it.isNotBlank() }.toSet())
-            val key = now?.let { "${it.ssid}|${it.band}|${it.bssid}" } ?: "desconectado"
+            val key = now?.let { "${it.ssid}|${it.band}|${it.bssid}|${it.state}" } ?: "desconectado"
             if (key != lastKey) {
                 addLog(
                     if (now == null) "Desconectado do Wi-Fi."
                     else "Conectado a ${now.ssid ?: "(nome oculto)"} em ${now.band.label}, " +
-                        "${now.rssiDbm} dBm, bssid ${now.bssid ?: "?"}"
+                        "${now.rssiDbm} dBm, bssid ${now.bssid ?: "?"}, estado ${now.state}"
                 )
                 lastKey = key
             }
@@ -208,6 +208,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     Text("Sinal (RSSI): ${c.rssiDbm} dBm")
                     Text("Velocidade do link: ${c.linkSpeedMbps} Mbps (tx ${c.txSpeedMbps} / rx ${c.rxSpeedMbps})")
                     Text("BSSID (nó da mesh): ${c.bssid ?: "indisponível"}")
+                    Text("Estado da associação: ${c.state}")
                     pair.bandOf(c.ssid)?.let { Text("Pertence ao par cadastrado: ${it.label}") }
                 }
             }
