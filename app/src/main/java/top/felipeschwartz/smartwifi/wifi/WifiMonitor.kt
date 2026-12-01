@@ -1,6 +1,8 @@
 package top.felipeschwartz.smartwifi.wifi
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
 import android.os.SystemClock
@@ -29,7 +31,17 @@ data class ScanEntry(
     val ageMs: Long,
 )
 
+/** Por onde a internet está saindo e se o Android considera o Wi-Fi com internet funcionando. */
+data class InternetState(
+    /** "Wi-Fi", "dados móveis", "outra" ou "nenhuma". */
+    val via: String,
+    /** null = sem Wi-Fi conectado; true/false = o Android validou (ou não) a internet do Wi-Fi. */
+    val wifiValidated: Boolean?,
+)
+
 class WifiMonitor(context: Context) {
+    private val cm = context.applicationContext
+        .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     private val wifi = context.applicationContext
         .getSystemService(Context.WIFI_SERVICE) as WifiManager
 
@@ -56,6 +68,33 @@ class WifiMonitor(context: Context) {
             txSpeedMbps = info.txLinkSpeedMbps,
             rxSpeedMbps = info.rxLinkSpeedMbps,
             state = info.supplicantState?.name ?: "?",
+        )
+    }
+
+    /** Rede padrão do aparelho (Wi-Fi ou dados móveis) e a validação do Wi-Fi pelo Android. */
+    @Suppress("DEPRECATION")
+    fun internet(): InternetState {
+        val activeCaps = try {
+            cm.getNetworkCapabilities(cm.activeNetwork)
+        } catch (e: SecurityException) {
+            null
+        }
+        val via = when {
+            activeCaps == null -> "nenhuma"
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "dados móveis"
+            else -> "outra"
+        }
+        val wifiCaps = try {
+            cm.allNetworks
+                .mapNotNull { cm.getNetworkCapabilities(it) }
+                .firstOrNull { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }
+        } catch (e: SecurityException) {
+            null
+        }
+        return InternetState(
+            via = via,
+            wifiValidated = wifiCaps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
         )
     }
 

@@ -50,6 +50,7 @@ import top.felipeschwartz.smartwifi.rules.Rules
 import top.felipeschwartz.smartwifi.rules.Sample
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.Connection
+import top.felipeschwartz.smartwifi.wifi.InternetState
 import top.felipeschwartz.smartwifi.wifi.NetworkPair
 import top.felipeschwartz.smartwifi.wifi.PairStore
 import top.felipeschwartz.smartwifi.wifi.ScanEntry
@@ -90,6 +91,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
     var granted by remember { mutableStateOf(hasPermissions()) }
     var connection by remember { mutableStateOf<Connection?>(null) }
     var scan by remember { mutableStateOf<List<ScanEntry>>(emptyList()) }
+    var internet by remember { mutableStateOf<InternetState?>(null) }
     val log = remember { mutableStateListOf<String>() }
 
     fun addLog(msg: String) {
@@ -140,10 +142,23 @@ fun MainScreen(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         var lastKey: String? = null
         var lastScanMs = 0L
+        var lastNetKey: String? = null
         while (true) {
             granted = hasPermissions()
             val now = monitor.current()
             connection = now
+            val net = monitor.internet()
+            internet = net
+            val netKey = "${net.via}|${net.wifiValidated}"
+            if (netKey != lastNetKey) {
+                val wifiText = when (net.wifiValidated) {
+                    true -> "Wi-Fi com internet validada pelo Android"
+                    false -> "Wi-Fi SEM internet validada pelo Android"
+                    null -> "sem Wi-Fi conectado"
+                }
+                addLog("INTERNET: sai pelo ${net.via}; $wifiText.")
+                lastNetKey = netKey
+            }
             val entries = monitor.scanFor(setOf(currentPair.ssid24, currentPair.ssid5).filter { it.isNotBlank() }.toSet())
             scan = entries
 
@@ -172,7 +187,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 addLog(
                     if (now == null) "Desconectado do Wi-Fi."
                     else "Conectado a ${now.ssid ?: "(nome oculto)"} em ${now.band.label}, " +
-                        "${now.rssiDbm} dBm, bssid ${now.bssid ?: "?"}, estado ${now.state}"
+                        "${now.rssiDbm} dBm, bssid ${now.bssid ?: "?"}, estado ${now.state}, link ${now.linkSpeedMbps} Mbps"
                 )
                 lastKey = key
             }
@@ -254,6 +269,13 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     Text("BSSID (nó da mesh): ${c.bssid ?: "indisponível"}")
                     Text("Estado da associação: ${c.state}")
                     pair.bandOf(c.ssid)?.let { Text("Pertence ao par cadastrado: ${it.label}") }
+                }
+                internet?.let {
+                    Text("Internet sai pelo: ${it.via}")
+                    Text(
+                        "Wi-Fi validado pelo Android: " +
+                            when (it.wifiValidated) { true -> "sim"; false -> "NÃO"; null -> "sem Wi-Fi" }
+                    )
                 }
             }
         }
