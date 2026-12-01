@@ -8,11 +8,13 @@ import android.content.IntentFilter
 import android.net.wifi.WifiManager
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,6 +44,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
+import top.felipeschwartz.smartwifi.rules.Decider
+import top.felipeschwartz.smartwifi.rules.Decision
+import top.felipeschwartz.smartwifi.rules.Rules
+import top.felipeschwartz.smartwifi.rules.Sample
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.Connection
 import top.felipeschwartz.smartwifi.wifi.NetworkPair
@@ -99,6 +107,19 @@ fun MainScreen(modifier: Modifier = Modifier) {
 
     val currentPair by rememberUpdatedState(pair)
 
+    // Automação: decide sozinha quando trocar de banda (só com o app aberto, nesta etapa).
+    var autoOn by remember { mutableStateOf(false) }
+    var leaveText by remember { mutableStateOf("-75") }
+    var returnText by remember { mutableStateOf("-65") }
+    val currentAuto by rememberUpdatedState(autoOn)
+    val currentRules by rememberUpdatedState(
+        Rules(
+            leave5Dbm = leaveText.trim().toIntOrNull() ?: -75,
+            return5Dbm = returnText.trim().toIntOrNull() ?: -65,
+        )
+    )
+    val decider = remember { Decider() }
+
     // O sistema avisa o app quando se conecta a uma rede que veio das suas sugestões.
     DisposableEffect(Unit) {
         val receiver = object : BroadcastReceiver() {
@@ -118,11 +139,34 @@ fun MainScreen(modifier: Modifier = Modifier) {
     // Atualiza o painel a cada 2 s e registra no log quando a rede ou a banda muda.
     LaunchedEffect(Unit) {
         var lastKey: String? = null
+        var lastScanMs = 0L
         while (true) {
             granted = hasPermissions()
             val now = monitor.current()
             connection = now
-            scan = monitor.scanFor(setOf(currentPair.ssid24, currentPair.ssid5).filter { it.isNotBlank() }.toSet())
+            val entries = monitor.scanFor(setOf(currentPair.ssid24, currentPair.ssid5).filter { it.isNotBlank() }.toSet())
+            scan = entries
+
+            if (currentAuto && currentPair.isComplete && granted) {
+                val nowMs = SystemClock.elapsedRealtime()
+                // Pede varredura a cada 30 s (o Android limita a frequência).
+                if (nowMs - lastScanMs >= 30_000) {
+                    monitor.requestScan()
+                    lastScanMs = nowMs
+                }
+                val stable = now != null && now.state == "COMPLETED" && now.rssiDbm > -127
+                val band = if (stable) currentPair.bandOf(now?.ssid) else null
+                val best5 = entries
+                    .filter { it.ssid == currentPair.ssid5 && it.ageMs < 60_000 }
+                    .maxOfOrNull { it.rssiDbm }
+                val outcome = decider.evaluate(Sample(nowMs, band, now?.rssiDbm, best5), currentRules)
+                if (outcome.decision != Decision.NONE) {
+                    val target = if (outcome.decision == Decision.GO_24) Band.GHZ_24 else Band.GHZ_5
+                    addLog("AUTO: ${outcome.reason}")
+                    addLog("AUTO: ${suggestions.apply(currentPair, target).message}")
+                    decider.onSwitched(nowMs)
+                }
+            }
             val key = now?.let { "${it.ssid}|${it.band}|${it.bssid}|${it.state}" } ?: "desconectado"
             if (key != lastKey) {
                 addLog(
@@ -222,7 +266,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     Text("Nenhum resultado (cadastre as redes, conceda permissões e varra).")
                 } else {
                     scan.forEach {
-                        Text("${it.ssid}  ${it.band.label}  ${it.rssiDbm} dBm  ${it.bssid}")
+                        Text("${it.ssid}  ${it.band.label}  ${it.rssiDbm} dBm  ${it.bssid}  (há ${it.ageMs / 1000} s)")
                     }
                 }
                 OutlinedButton(onClick = {
@@ -255,6 +299,42 @@ fun MainScreen(modifier: Modifier = Modifier) {
                 OutlinedButton(onClick = {
                     suggestions.listCurrent().forEach { addLog(it) }
                 }) { Text("Ver sugestões do sistema") }
+            }
+        }
+
+        // --- Automação ---
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Automação (só com o app aberto e a tela ligada)", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Switch(checked = autoOn, onCheckedChange = {
+                        autoOn = it
+                        addLog(
+                            if (it) "AUTO: ligada (sai do 5 GHz abaixo de ${currentRules.leave5Dbm} dBm, " +
+                                "volta a partir de ${currentRules.return5Dbm} dBm)"
+                            else "AUTO: desligada"
+                        )
+                    })
+                    Text(if (autoOn) "Ligada" else "Desligada")
+                }
+                OutlinedTextField(
+                    value = leaveText, onValueChange = { leaveText = it },
+                    label = { Text("Sair do 5 GHz abaixo de (dBm)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = returnText, onValueChange = { returnText = it },
+                    label = { Text("Voltar ao 5 GHz a partir de (dBm)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "Espera 10 s com o 5 GHz fraco para sair e 15 s com ele bom para voltar; " +
+                        "mínimo de 60 s entre trocas. Cada troca causa uma queda de 4 a 5 s.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
 

@@ -3,6 +3,7 @@ package top.felipeschwartz.smartwifi.wifi
 import android.content.Context
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
+import android.os.SystemClock
 
 /** Retrato da conexão Wi-Fi atual. */
 data class Connection(
@@ -24,6 +25,8 @@ data class ScanEntry(
     val bssid: String,
     val band: Band,
     val rssiDbm: Int,
+    /** Há quantos ms o sistema viu esta rede pela última vez. */
+    val ageMs: Long,
 )
 
 class WifiMonitor(context: Context) {
@@ -84,6 +87,8 @@ class WifiMonitor(context: Context) {
                     bssid = it.BSSID,
                     band = Band.fromFrequency(it.frequency),
                     rssiDbm = it.level,
+                    // ScanResult.timestamp é em microssegundos desde o boot
+                    ageMs = (SystemClock.elapsedRealtimeNanos() / 1000 - it.timestamp) / 1000,
                 )
             }
             .sortedByDescending { it.rssiDbm }
