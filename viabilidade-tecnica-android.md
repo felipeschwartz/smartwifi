@@ -102,6 +102,14 @@ Só as sugestões do app estavam em jogo (redes salvas esquecidas; o Wi-Fi do Sa
 
 Próximos testes: 5 GHz fraco com "Priorizar 2,4 GHz" (a troca acontece?), 5 GHz fraco com "Priorizar 5 GHz" (o sistema fica preso no 5 GHz fraco?), e mudança de prioridade sem remover as sugestões.
 
+### Teste com o 5 GHz fraco (01/12/2026, 11:14 a 11:22)
+
+* O celular ficou no 5 GHz a -75, -77 e -82 dBm por cerca de 4 min, com o 5 GHz preferido e o 2,4 GHz disponível a -64 dBm. O sistema não saiu por conta própria. O link caiu de 1200 Mbps (-39 dBm) para 34 Mbps (-82 dBm).
+* "Priorizar 2,4 GHz" nesse ponto levou o celular ao 2,4 GHz em 11 s (11:18:42 a 11:18:53), passando por ASSOCIATING e ASSOCIATED.
+* "Priorizar 5 GHz" num ponto fraco (5 GHz a -71 dBm no nó mais próximo, -83 no outro): o sistema reconectou no 2,4 GHz (-65 dBm) em 14 s. A prioridade é uma preferência; o sistema recusa um 5 GHz fraco demais. Amostra única.
+* Voltar ao 5 GHz sozinho, estando perto do nó com o 5 GHz preferido: ainda não comprovado (a captura foi poucos segundos depois da chegada).
+* Com sinal ruim a troca é mais lenta (11 a 14 s) do que com sinal forte (4 a 5 s).
+
 ## Resultados dos testes (30/11/2026, Galaxy S23 Ultra ou S26, protótipo)
 
 Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é conclusão final.
