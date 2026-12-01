@@ -85,11 +85,15 @@ fun MainScreen(modifier: Modifier = Modifier) {
     val savedRules = remember { store.loadRules() }
     var leaveText by remember { mutableStateOf(savedRules.leave5Dbm.toString()) }
     var returnText by remember { mutableStateOf(savedRules.return5Dbm.toString()) }
+    var holdLeaveText by remember { mutableStateOf((savedRules.holdLeaveMs / 1000).toString()) }
+    var holdReturnText by remember { mutableStateOf((savedRules.holdReturnMs / 1000).toString()) }
 
     fun saveRules() {
         store.saveRules(
             leave5Dbm = leaveText.trim().toIntOrNull() ?: -75,
             return5Dbm = returnText.trim().toIntOrNull() ?: -65,
+            holdLeaveS = (holdLeaveText.trim().toIntOrNull() ?: PairStore.DEFAULT_HOLD_LEAVE_S).coerceIn(0, 120),
+            holdReturnS = (holdReturnText.trim().toIntOrNull() ?: PairStore.DEFAULT_HOLD_RETURN_S).coerceIn(0, 120),
         )
     }
 
@@ -380,8 +384,9 @@ fun MainScreen(modifier: Modifier = Modifier) {
                                 store.autoEnabled = true
                                 startGuard()
                                 addLog(
-                                    "AUTO: ligada (sai do 5 GHz abaixo de ${store.loadRules().leave5Dbm} dBm, " +
-                                        "volta a partir de ${store.loadRules().return5Dbm} dBm)."
+                                    "AUTO: ligada (sai do 5 GHz abaixo de ${store.loadRules().leave5Dbm} dBm " +
+                                        "após ${store.loadRules().holdLeaveMs / 1000} s; volta a partir de " +
+                                        "${store.loadRules().return5Dbm} dBm após ${store.loadRules().holdReturnMs / 1000} s)."
                                 )
                             }
                         } else {
@@ -408,9 +413,21 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     label = { Text("Voltar ao 5 GHz a partir de (dBm)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = holdLeaveText, onValueChange = { holdLeaveText = it; saveRules() },
+                    label = { Text("Espera para sair do 5 GHz fraco (segundos)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = holdReturnText, onValueChange = { holdReturnText = it; saveRules() },
+                    label = { Text("Espera para voltar ao 5 GHz bom (segundos)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
                 Text(
-                    "Espera 10 s com o 5 GHz fraco para sair e 15 s com ele bom para voltar; " +
-                        "mínimo de 60 s entre trocas. Cada troca causa uma queda de 4 a 5 s.",
+                    "As esperas contam a partir de quando a tela liga. Valores baixos decidem mais rápido, " +
+                        "mas reagem a oscilações curtas do sinal. Mínimo de 60 s entre trocas; " +
+                        "cada troca causa uma queda de 4 a 5 s. A volta ao 5 GHz ainda precisa de uma " +
+                        "varredura (3 a 5 s).",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(

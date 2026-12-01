@@ -29,6 +29,14 @@ data class NetworkPair(
  * para o protótipo. Antes de qualquer versão pública, trocar por armazenamento criptografado.
  */
 class PairStore(context: Context) {
+    companion object {
+        /** Segundos com o 5 GHz fraco antes de sair (ajustável na tela). */
+        const val DEFAULT_HOLD_LEAVE_S = 5
+
+        /** Segundos com o 5 GHz bom antes de voltar (ajustável na tela). */
+        const val DEFAULT_HOLD_RETURN_S = 8
+    }
+
     private val prefs = context.applicationContext
         .getSharedPreferences("smartwifi_pair", Context.MODE_PRIVATE)
 
@@ -43,10 +51,17 @@ class PairStore(context: Context) {
     fun loadRules(): Rules = Rules(
         leave5Dbm = prefs.getInt("leave5", -75),
         return5Dbm = prefs.getInt("return5", -65),
+        holdLeaveMs = prefs.getInt("holdLeaveS", DEFAULT_HOLD_LEAVE_S) * 1000L,
+        holdReturnMs = prefs.getInt("holdReturnS", DEFAULT_HOLD_RETURN_S) * 1000L,
     )
 
-    fun saveRules(leave5Dbm: Int, return5Dbm: Int) {
-        prefs.edit().putInt("leave5", leave5Dbm).putInt("return5", return5Dbm).apply()
+    fun saveRules(leave5Dbm: Int, return5Dbm: Int, holdLeaveS: Int, holdReturnS: Int) {
+        prefs.edit()
+            .putInt("leave5", leave5Dbm)
+            .putInt("return5", return5Dbm)
+            .putInt("holdLeaveS", holdLeaveS)
+            .putInt("holdReturnS", holdReturnS)
+            .apply()
     }
 
     /** Se o usuário deixou a automação ligada (para religar o serviço quando o app abrir). */

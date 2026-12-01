@@ -180,6 +180,11 @@ Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é c
 * O log é gravado também em arquivo (`smartwifi.log`, girado em 512 KB; o anterior fica em `smartwifi.log.1`) e recarregado quando o app abre. Cada início de processo registra a linha `PROCESSO: o app iniciou (processo novo)`: se aparecer no meio do dia sem o usuário ter aberto o app, o Android encerrou o processo (é o sinal de que a Samsung matou o serviço).
 * Botões "Compartilhar log" (envia o arquivo completo por `FileProvider`) e "Limpar log".
 
+### Esperas ajustáveis (01/12/2026)
+
+* As esperas para sair do 5 GHz fraco e para voltar ao 5 GHz bom passaram a ser ajustáveis na tela (segundos) e a ter padrão menor: 5 s para sair e 8 s para voltar (antes 10 s e 15 s). Intervalo mínimo entre trocas continua 60 s.
+* A volta ao 5 GHz ainda depende de uma varredura recente (3 a 5 s, limitada pelo Android); a saída usa o sinal da conexão atual e não precisa de varredura.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
