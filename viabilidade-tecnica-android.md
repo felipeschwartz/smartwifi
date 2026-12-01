@@ -185,6 +185,12 @@ Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é c
 * As esperas para sair do 5 GHz fraco e para voltar ao 5 GHz bom passaram a ser ajustáveis na tela (segundos) e a ter padrão menor: 6 s para sair e 6 s para voltar (antes 10 s e 15 s). Intervalo mínimo entre trocas continua 60 s.
 * A volta ao 5 GHz ainda depende de uma varredura recente (3 a 5 s, limitada pelo Android); a saída usa o sinal da conexão atual e não precisa de varredura.
 
+### Lembrete após reiniciar o celular (01/12/2026, ainda não testado no aparelho)
+
+* Em vez de iniciar o serviço sozinho no boot (exigiria a localização "o tempo todo"), o app recebe `BOOT_COMPLETED` e, se a automação estava ligada, mostra uma notificação "Smart Wifi parado: toque para abrir o app". Ao abrir o app, a tela religa o serviço (como já fazia) e o lembrete é removido.
+* Registra no log a linha `BOOT: ...`. Sem a permissão de notificações o aviso não aparece (fica registrado no log).
+* Limitação: a troca automática só volta depois que o usuário toca na notificação. A Samsung pode impedir o recebimento do aviso de reinício se o app estiver em "apps em suspensão".
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

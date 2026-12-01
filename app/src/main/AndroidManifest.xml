@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Pedir a isenção da otimização de bateria (uso pessoal; a Play Store restringe isto) -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Avisar o usuário para abrir o app depois de reiniciar o celular -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -43,6 +45,14 @@
             android:name=".service.WifiGuardService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <receiver
+            android:name=".service.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Compartilhar o arquivo de log -->
         <provider
             android:name="androidx.core.content.FileProvider"

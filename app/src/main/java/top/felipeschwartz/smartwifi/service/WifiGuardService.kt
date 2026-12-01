@@ -97,6 +97,7 @@ class WifiGuardService : Service() {
             return
         }
         running = true
+        BootReminder.cancel(this)
 
         ContextCompat.registerReceiver(
             this,
