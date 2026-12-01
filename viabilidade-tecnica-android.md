@@ -110,6 +110,13 @@ Próximos testes: 5 GHz fraco com "Priorizar 2,4 GHz" (a troca acontece?), 5 GHz
 * Voltar ao 5 GHz sozinho, estando perto do nó com o 5 GHz preferido: ainda não comprovado (a captura foi poucos segundos depois da chegada).
 * Com sinal ruim a troca é mais lenta (11 a 14 s) do que com sinal forte (4 a 5 s).
 
+### Automação e escolha entre Wi-Fi e dados móveis (01/12/2026, 13:57 a 14:05)
+
+* A automação funcionou nos dois sentidos: saiu do 5 GHz a -78 dBm depois de 10 s (14:03:22) e conectou no 2,4 GHz em 4 s (14:03:26); voltou ao 5 GHz com o 5 GHz visto a -54 dBm depois de 16 s (14:05:10) e conectou em 5 s (14:05:15). Antes, em outra rodada, a saída levou 14 s com sinal pior.
+* O Wi-Fi 2,4 GHz continuou conectado, mas o Android passou o tráfego para os dados móveis: às 14:03:42 a internet passou a sair pelos dados móveis com o Wi-Fi ainda conectado e validado pelo Android (nenhuma linha "Desconectado" entre 14:03:26 e 14:05:10); voltou ao Wi-Fi às 14:04:36. O mesmo aconteceu às 14:01:45, ainda no 5 GHz a -68/-74 dBm.
+* Quem decide por onde a internet sai (Wi-Fi ou dados móveis) é o sistema, não a API de sugestões. Não se sabe se é a pontuação de rede do Android ou um recurso da Samsung (algo como trocar para dados móveis quando o Wi-Fi está instável). A confirmar desativando o recurso e repetindo o teste.
+* O app não tem como forçar o uso do Wi-Fi. Pode apenas mostrar o que está acontecendo (painel "Internet sai pelo" e "Wi-Fi validado pelo Android").
+
 ## Resultados dos testes (30/11/2026, Galaxy S23 Ultra ou S26, protótipo)
 
 Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é conclusão final.
