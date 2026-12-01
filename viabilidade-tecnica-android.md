@@ -90,6 +90,18 @@ Respostas do Felipe, tratadas como hipóteses e não como fatos:
 
 A regra automática e o serviço de "tela ligada" ficam para a segunda rodada.
 
+## Resultados com a prioridade corrigida (01/12/2026, Galaxy S23 Ultra ou S26, sinal forte)
+
+Só as sugestões do app estavam em jogo (redes salvas esquecidas; o Wi-Fi do Samsung mostrava "Connected via SmartWifi").
+
+* Em 6 de 6 envios de prioridade, o celular foi sozinho para a banda preferida em 4 a 5 s (11:09:30 a 11:10:45), sempre com o evento de conexão por sugestão e estado COMPLETED.
+* A conexão ao 5 GHz por sugestão funciona (senha e segurança corretas, link de 1080 a 1200 Mbps).
+* Cada troca tem uma queda de cerca de 3 a 4 s ("Desconectado"), porque o app remove todas as sugestões e as reenvia. Não se sabe se dá para mudar a prioridade sem derrubar a conexão.
+* Todos os testes foram com sinal forte nas duas bandas (-27 a -43 dBm). Falta testar com o 5 GHz fraco (perto de -75 dBm).
+* Conectar a uma rede manualmente nas configurações salva a rede de novo e pode anular as sugestões. Testes devem evitar conexão manual.
+
+Próximos testes: 5 GHz fraco com "Priorizar 2,4 GHz" (a troca acontece?), 5 GHz fraco com "Priorizar 5 GHz" (o sistema fica preso no 5 GHz fraco?), e mudança de prioridade sem remover as sugestões.
+
 ## Resultados dos testes (30/11/2026, Galaxy S23 Ultra ou S26, protótipo)
 
 Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é conclusão final.
