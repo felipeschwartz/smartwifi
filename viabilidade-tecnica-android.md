@@ -117,6 +117,13 @@ Próximos testes: 5 GHz fraco com "Priorizar 2,4 GHz" (a troca acontece?), 5 GHz
 * Quem decide por onde a internet sai (Wi-Fi ou dados móveis) é o sistema, não a API de sugestões. Não se sabe se é a pontuação de rede do Android ou um recurso da Samsung (algo como trocar para dados móveis quando o Wi-Fi está instável). A confirmar desativando o recurso e repetindo o teste.
 * O app não tem como forçar o uso do Wi-Fi. Pode apenas mostrar o que está acontecendo (painel "Internet sai pelo" e "Wi-Fi validado pelo Android").
 
+### Com o "Wi-Fi inteligente" da Samsung desativado (01/12/2026, 14:10 a 14:13)
+
+* O usuário desativou o recurso "Wi-Fi inteligente" da One UI antes desta rodada.
+* Depois de conectar no 2,4 GHz (14:12:04, validado às 14:12:10), a internet ficou no Wi-Fi por cerca de 63 s, até o app voltar ao 5 GHz (14:13:17). Nenhuma troca para dados móveis. Na rodada anterior (recurso ligado), a internet saiu do Wi-Fi 14 s depois de conectar no 2,4 GHz.
+* É uma rodada só; falta repetir algumas vezes para confirmar. Se confirmar, o app deve orientar o usuário a desativar esse recurso, e a instalação deve incluir esse passo.
+* Tempos nesta rodada: saída do 5 GHz fraco (-82 dBm) em cerca de 8 s até conectar no 2,4 GHz, internet validada 14 s depois do disparo; volta ao 5 GHz em 4 s, validada 6 s depois.
+
 ## Resultados dos testes (30/11/2026, Galaxy S23 Ultra ou S26, protótipo)
 
 Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é conclusão final.
