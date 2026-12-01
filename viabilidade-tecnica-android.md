@@ -28,7 +28,8 @@ Concorrente analisado: SmartWiFiSelector
 * O usuário aprova o app (por app, não por rede): no Android 11+ aparece uma caixa de diálogo com o app em primeiro plano ou uma notificação em segundo plano.
 * O app precisa da senha da rede; não consegue ler as redes que o usuário já salvou.
 * Se o usuário se desconectar manualmente de uma rede sugerida, ela deixa de ser considerada para conexão automática por um tempo.
-* **minSdk 31 (Android 12)**: o ajuste de prioridade das sugestões só existe a partir da API 31. Escrito de memória; conferir na documentação oficial antes de criar o projeto. Confirmar a versão do Android do S20 FE (saiu com Android 10).
+* **Prioridade: quanto MAIOR o número, maior a prioridade (0 é a menor).** Confirmado na documentação oficial em 01/12/2026. Antes este documento dizia o contrário (erro). `setPriority` existe desde a API 29; `setPriorityGroup` desde a API 31.
+* **minSdk 31 (Android 12)**: decisão mantida, mas o motivo anterior estava errado (`setPriority` não exige API 31). Confirmar a versão do Android do S20 FE (saiu com Android 10).
 
 ### 3. Limites de varredura (scan)
 
@@ -78,7 +79,7 @@ Respostas do Felipe, tratadas como hipóteses e não como fatos:
 
 ## Desenho do app
 
-**[RECONSTRUIR]** A seção original cobria: conceitos (par de redes, estado atual, preferência, regra com histerese; prioridade 0 = mais alta), telas (Início, Redes, Regras, Diagnóstico com log exportável, Permissões), componentes (monitor da rede atual, leitor de varredura, enviador de sugestões, decisor puro e testável, serviço em primeiro plano reagindo à tela ligando), fluxo da automação, permissões (tipo do serviço em primeiro plano a confirmar) e quatro fases (sondagem manual, automação, medição de qualidade real, acabamento).
+**[RECONSTRUIR]** A seção original cobria: conceitos (par de redes, estado atual, preferência, regra com histerese; maior número = maior prioridade), telas (Início, Redes, Regras, Diagnóstico com log exportável, Permissões), componentes (monitor da rede atual, leitor de varredura, enviador de sugestões, decisor puro e testável, serviço em primeiro plano reagindo à tela ligando), fluxo da automação, permissões (tipo do serviço em primeiro plano a confirmar) e quatro fases (sondagem manual, automação, medição de qualidade real, acabamento).
 
 ## Primeiro protótipo
 
@@ -92,6 +93,8 @@ A regra automática e o serviço de "tela ligada" ficam para a segunda rodada.
 ## Resultados dos testes (30/11/2026, Galaxy S23 Ultra ou S26, protótipo)
 
 Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é conclusão final.
+
+> **Atenção:** todos os testes abaixo, até 01/12/2026, usaram a prioridade ao contrário. O app mandava 0 para a banda preferida, mas na API 0 é a MENOR prioridade. Os botões "Priorizar 2,4 GHz" e "Priorizar 5 GHz" davam, na prática, prioridade à banda oposta. Em 5 de 5 reenvios de sugestões o sistema conectou na banda oposta à que o app dizia preferir, o que bate com isso. Os resultados precisam ser refeitos com a numeração corrigida (commit de 01/12/2026). Conclusões abaixo sobre "a prioridade não manda" ficam suspensas até lá.
 
 **Função principal (voltar ao 5 GHz sem barrar o 2,4 GHz)**
 * Sem sugestões do app, o celular ficou no 2,4 GHz (-36 dBm) por mais de 1,5 min perto do nó, mesmo com o 5 GHz forte (~-40 dBm). Esse é o problema que o app deve resolver.

@@ -10,9 +10,15 @@ data class SuggestionResult(val ok: Boolean, val message: String)
 /**
  * Envia ao sistema as redes do par como sugestões, com prioridades.
  * Quem decide se e quando trocar é o Android; o app só influencia.
- * Na API de sugestões, prioridade 0 é a mais alta.
+ * Na API de sugestões, quanto MAIOR o número, maior a prioridade (0 é a menor).
+ * Confirmado na documentação oficial de WifiNetworkSuggestion.Builder#setPriority.
  */
 class SuggestionManager(context: Context) {
+    private companion object {
+        const val HIGH = 1 // maior número = maior prioridade
+        const val LOW = 0
+    }
+
     private val wifi = context.applicationContext
         .getSystemService(Context.WIFI_SERVICE) as WifiManager
 
@@ -23,8 +29,8 @@ class SuggestionManager(context: Context) {
         }
         val suggestions = try {
             listOf(
-                build(pair.ssid24, pair.pass24, if (prefer == Band.GHZ_24) 0 else 1),
-                build(pair.ssid5, pair.pass5, if (prefer == Band.GHZ_5) 0 else 1),
+                build(pair.ssid24, pair.pass24, if (prefer == Band.GHZ_24) HIGH else LOW),
+                build(pair.ssid5, pair.pass5, if (prefer == Band.GHZ_5) HIGH else LOW),
             )
         } catch (e: IllegalArgumentException) {
             return SuggestionResult(false, "Dados inválidos (senha WPA2 deve ter de 8 a 63 caracteres): ${e.message}")
@@ -55,7 +61,7 @@ class SuggestionManager(context: Context) {
             val list = wifi.networkSuggestions
             if (list.isEmpty()) listOf("O sistema não guarda nenhuma sugestão deste app.")
             else list.map {
-                "Sistema guarda: ${it.ssid} prioridade=${it.priority} autojoin=${it.isInitialAutojoinEnabled}"
+                "Sistema guarda: ${it.ssid} prioridade=${it.priority} (maior = preferida) autojoin=${it.isInitialAutojoinEnabled}"
             }
         } catch (e: Exception) {
             listOf("Não foi possível listar: ${e.message}")
