@@ -200,7 +200,7 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * **4 trocas automáticas em ~23 h**, todas bem-sucedidas, com o evento de conexão por sugestão em 3 a 7 s depois do pedido: 22:07:27 saída do 5 GHz (-78 dBm, tela ligada havia 228 s); 06:04:05 volta ao 5 GHz (-54 dBm, 11 s depois de ligar a tela); 08:03:49 saída (-84 dBm, 16 s depois de ligar a tela); 08:20:26 volta (-58 dBm, 7 s depois de ligar a tela).
 * Dois eventos de conexão por sugestão com a tela apagada e sem decisão do app (17:10:59 e 10:28:15): o próprio sistema reconectou usando as sugestões do app.
 * **Lacuna do log**: o serviço só registra decisões. As linhas de conexão (rede, banda, sinal, internet validada) vêm só da tela e só aparecem com o app aberto. Por isso não dá saber a que banda o sistema conectou nos dois eventos com a tela apagada, nem o sinal ao longo do dia.
-* Não medido: consumo de bateria do app (checar em Configurações, Bateria).
+* Informado pelo usuário: nenhum problema notado durante o dia (sem quedas, trocas indesejadas ou lentidão). Bateria: em 02/12 o app nem aparece no consumo; em 01/12 (a partir das 14:39) consumiu 1,2%. A confirmar com o print da tela de bateria.
 
 ## Fontes
 
