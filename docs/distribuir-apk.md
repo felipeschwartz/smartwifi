@@ -12,6 +12,10 @@ Para os familiares instalarem sem a Play Store. Os nomes dos menus do Android St
 4. Escolha o tipo **release** e conclua. O arquivo sai em `app/release/app-release.apk`.
 5. **Nunca** coloque o arquivo `.jks` nem as senhas no Git.
 
+## Debug ou release?
+
+Enquanto o build de lançamento (release) não for testado, é aceitável distribuir o APK de **depuração**: é a versão que foi testada. Ele é um pouco maior e "depurável" (quem tem acesso ao celular por cabo com a depuração USB ligada consegue ler os dados do app, e as senhas das redes ainda estão em texto puro). Se ele for gerado pelo assistente "Generate Signed..." com a variante `debug`, sai em `app/debug/app-debug.apk` assinado com a sua chave, e um release futuro assinado com a mesma chave instala por cima. Se for gerado por **Build > Build APK(s)**, a assinatura é a chave de depuração automática, e trocar depois para a sua chave exige desinstalar antes.
+
 ## Antes de mandar para a família
 
 - O build **release** liga a otimização (R8) que o projeto já tem configurada, e **essa versão nunca foi testada**: todos os testes até agora foram com o build de depuração. **Instale o APK assinado num dos seus celulares e repita o fluxo completo** (permissões, redes, ajustes finais, uma troca) antes de distribuir. Se algo quebrar só no release, me conte a mensagem do Logcat.
