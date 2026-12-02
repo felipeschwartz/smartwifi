@@ -13,3 +13,12 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Chaves de assinatura do app e saídas de build assinadas: nunca enviar ao Git
+*.jks
+*.keystore
+keystore.properties
+app/release/
+app/debug/
+*.apk
+*.aab
