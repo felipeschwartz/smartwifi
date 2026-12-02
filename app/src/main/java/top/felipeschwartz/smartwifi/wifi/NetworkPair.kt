@@ -78,6 +78,20 @@ class PairStore(context: Context) {
             prefs.edit().putString("lastSwitch", value).apply()
         }
 
+    /** O usuário marcou que esqueceu, no Android, as redes salvas com o mesmo nome das suas. */
+    var savedNetworksForgotten: Boolean
+        get() = prefs.getBoolean("savedForgotten", false)
+        set(value) {
+            prefs.edit().putBoolean("savedForgotten", value).apply()
+        }
+
+    /** O serviço pediu uma troca e o Android não usou a sugestão do app (provável rede salva). */
+    var savedNetworkSuspected: Boolean
+        get() = prefs.getBoolean("savedSuspected", false)
+        set(value) {
+            prefs.edit().putBoolean("savedSuspected", value).apply()
+        }
+
     /** A configuração inicial foi concluída (o app abre direto no painel). */
     var setupDone: Boolean
         get() = prefs.getBoolean("setupDone", false)

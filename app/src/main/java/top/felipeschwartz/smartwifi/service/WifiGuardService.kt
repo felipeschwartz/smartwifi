@@ -59,6 +59,12 @@ class WifiGuardService : Service() {
     private var lastWifiKey: String? = null
     private var lastDefaultVia: String? = null
 
+    // Conferência da troca pedida: sem o EVENTO de conexão por sugestão, o Android provavelmente
+    // está usando uma rede salva com o mesmo nome (o app não pode esquecê-la).
+    private var pendingTarget: Band? = null
+    private var pendingSinceMs = 0L
+    private var lastEventMs = 0L
+
     /**
      * O Android avisa sempre que o Wi-Fi conecta, muda de rede/banda/nó ou perde a validação da
      * internet, inclusive com a tela apagada. Não faz varredura nem consulta periódica.
@@ -130,7 +136,12 @@ class WifiGuardService : Service() {
 
     private val suggestionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            lastEventMs = SystemClock.elapsedRealtime()
             AppLog.add("EVENTO: o sistema conectou usando uma sugestão deste app.")
+            if (store.savedNetworkSuspected) {
+                store.savedNetworkSuspected = false
+                AppLog.add("AUTO: as sugestões voltaram a ser usadas; aviso de rede salva removido.")
+            }
         }
     }
 
@@ -248,10 +259,28 @@ class WifiGuardService : Service() {
             AppLog.add("AUTO: ${outcome.reason}")
             AppLog.add("AUTO: ${suggestions.apply(pair, target).message}")
             decider.onSwitched(nowMs)
+            pendingTarget = target
+            pendingSinceMs = nowMs
             val hora = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
             store.lastSwitch =
                 if (target == Band.GHZ_24) "passou para o 2,4 GHz às $hora"
                 else "voltou para o 5 GHz às $hora"
+        }
+
+        // A troca pedida foi feita por uma sugestão do app? (o EVENTO chega em poucos segundos)
+        val pending = pendingTarget
+        if (pending != null) {
+            if (lastEventMs >= pendingSinceMs) {
+                pendingTarget = null
+            } else if (nowMs - pendingSinceMs >= CHECK_AFTER_MS) {
+                pendingTarget = null
+                store.savedNetworkSuspected = true
+                AppLog.add(
+                    "AVISO: pedi a troca para ${pending.label} há ${(nowMs - pendingSinceMs) / 1000} s e o " +
+                        "Android não conectou por uma sugestão do app. Provável rede salva com o mesmo nome: " +
+                        "esqueça-a nas configurações do Wi-Fi."
+                )
+            }
         }
 
         val status = if (now == null) "Sem Wi-Fi"
@@ -327,5 +356,6 @@ class WifiGuardService : Service() {
         private const val NOTIF_ID = 1
         private const val TICK_MS = 2_000L
         private const val SCAN_EVERY_MS = 30_000L
+        private const val CHECK_AFTER_MS = 30_000L
     }
 }

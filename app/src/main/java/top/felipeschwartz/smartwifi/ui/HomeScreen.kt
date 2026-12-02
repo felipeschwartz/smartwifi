@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -58,6 +59,7 @@ fun HomeScreen(
     var autoOn by remember { mutableStateOf(store.autoEnabled) }
     var serviceRunning by remember { mutableStateOf(WifiGuardService.running) }
     var lastSwitch by remember { mutableStateOf(store.lastSwitch) }
+    var suspected by remember { mutableStateOf(store.savedNetworkSuspected) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -76,6 +78,7 @@ fun HomeScreen(
             autoOn = store.autoEnabled
             serviceRunning = WifiGuardService.running
             lastSwitch = store.lastSwitch
+            suspected = store.savedNetworkSuspected
             connection = monitor.current()
             internet = monitor.internet()
             scan = monitor.scanFor(
@@ -127,6 +130,33 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(onClick = onOpenSetup) { Text("Configurar redes") }
+                }
+            }
+        }
+
+        // --- Aviso: o Android não usou a troca pedida (provável rede salva com o mesmo nome) ---
+        if (suspected && pair.isComplete) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Atenção: rede salva no Android",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        "O app pediu uma troca de banda, mas o Android não usou a sugestão do app. Isso acontece " +
+                            "quando as redes \"${pair.ssid24}\" e \"${pair.ssid5}\" estão salvas no Wi-Fi do celular. " +
+                            "Esqueça as duas: Configurações > Conexões > Wi-Fi > engrenagem ao lado da rede > Esquecer.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { openWifiSettings(context) }) { Text("Abrir Wi-Fi") }
+                        OutlinedButton(onClick = {
+                            store.savedNetworkSuspected = false
+                            store.savedNetworksForgotten = true
+                            suspected = false
+                        }) { Text("Já esqueci") }
+                    }
                 }
             }
         }

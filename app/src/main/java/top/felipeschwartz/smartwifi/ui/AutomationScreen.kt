@@ -51,6 +51,8 @@ fun AutomationScreen(
     var batteryExempt by remember { mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName)) }
     var autoOn by remember { mutableStateOf(store.autoEnabled) }
     var smartOff by remember { mutableStateOf(store.smartWifiOffConfirmed) }
+    var forgot by remember { mutableStateOf(store.savedNetworksForgotten) }
+    var suspected by remember { mutableStateOf(store.savedNetworkSuspected) }
     var serviceRunning by remember { mutableStateOf(WifiGuardService.running) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -68,6 +70,7 @@ fun AutomationScreen(
             batteryExempt = powerManager.isIgnoringBatteryOptimizations(context.packageName)
             serviceRunning = WifiGuardService.running
             autoOn = store.autoEnabled
+            suspected = store.savedNetworkSuspected
             delay(2000)
         }
     }
@@ -137,7 +140,7 @@ fun AutomationScreen(
         // --- Ajustes para a Samsung não atrapalhar ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Para a Samsung não atrapalhar", style = MaterialTheme.typography.titleMedium)
+                Text("Para funcionar bem", style = MaterialTheme.typography.titleMedium)
                 CheckRow(
                     granted, "Permissões concedidas", "Conceder",
                     { permissionLauncher.launch(requiredPermissions()) },
@@ -152,6 +155,25 @@ fun AutomationScreen(
                         }
                     },
                 )
+                SavedNetworksRow(
+                    checked = forgot,
+                    names = if (pair.isComplete) "\"${pair.ssid24}\" e \"${pair.ssid5}\"" else "das suas duas redes",
+                    onChange = {
+                        forgot = it
+                        store.savedNetworksForgotten = it
+                        if (it) store.savedNetworkSuspected = false
+                    },
+                    onOpenWifi = {
+                        if (!openWifiSettings(context)) message = "Não consegui abrir as configurações de Wi-Fi."
+                    },
+                )
+                if (suspected) {
+                    Text(
+                        "O app detectou que o Android não usou a troca pedida: provavelmente ainda há uma rede salva com o mesmo nome.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 SmartWifiRow(smartOff) {
                     smartOff = it
                     store.smartWifiOffConfirmed = it
@@ -159,7 +181,7 @@ fun AutomationScreen(
             }
         }
 
-        if (firstTime && (!batteryExempt || !smartOff)) {
+        if (firstTime && (!batteryExempt || !smartOff || !forgot)) {
             Text(
                 "Dica: sem esses ajustes a troca automática pode falhar. Você pode voltar aqui depois, " +
                     "em \"Ajustes da automação\", na tela inicial.",

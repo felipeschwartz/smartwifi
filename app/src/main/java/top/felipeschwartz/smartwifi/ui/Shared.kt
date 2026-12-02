@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.CardColors
@@ -80,6 +81,14 @@ internal fun requestBatteryExemption(context: Context): Boolean {
     }
 }
 
+/** Abre as configurações de Wi-Fi do Android. Devolve false se não conseguiu abrir. */
+internal fun openWifiSettings(context: Context): Boolean = try {
+    context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+    true
+} catch (e: Exception) {
+    false
+}
+
 internal fun startGuard(context: Context) {
     ContextCompat.startForegroundService(context, Intent(context, WifiGuardService::class.java))
 }
@@ -127,5 +136,34 @@ internal fun SmartWifiRow(checked: Boolean, onChange: (Boolean) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+/**
+ * Pede para o usuário esquecer, nas configurações do Wi-Fi, as redes salvas com o mesmo nome:
+ * o app não pode fazer isso (o Android bloqueia), e com elas salvas o Android ignora as sugestões.
+ */
+@Composable
+internal fun SavedNetworksRow(
+    checked: Boolean,
+    names: String,
+    onChange: (Boolean) -> Unit,
+    onOpenWifi: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Checkbox(checked = checked, onCheckedChange = onChange)
+            Text(
+                "Já esqueci, nas configurações do Wi-Fi, as redes salvas com o mesmo nome: $names. " +
+                    "Necessário: com elas salvas, o Android ignora a troca feita pelo app. " +
+                    "Caminho: Configurações > Conexões > Wi-Fi > engrenagem ao lado da rede > Esquecer.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        OutlinedButton(onClick = onOpenWifi) { Text("Abrir configurações de Wi-Fi") }
     }
 }
