@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +57,7 @@ import top.felipeschwartz.smartwifi.wifi.ScanEntry
 import top.felipeschwartz.smartwifi.wifi.SuggestionManager
 import top.felipeschwartz.smartwifi.wifi.WifiMonitor
 
-private fun requiredPermissions(): Array<String> =
+internal fun requiredPermissions(): Array<String> =
     if (Build.VERSION.SDK_INT >= 33) {
         arrayOf(
             Manifest.permission.ACCESS_FINE_LOCATION,
@@ -68,7 +69,7 @@ private fun requiredPermissions(): Array<String> =
     }
 
 @Composable
-fun MainScreen(modifier: Modifier = Modifier) {
+fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val store = remember { PairStore(context) }
     val monitor = remember { WifiMonitor(context) }
@@ -169,15 +170,6 @@ fun MainScreen(modifier: Modifier = Modifier) {
 
     val currentPair by rememberUpdatedState(pair)
 
-    // Se a automação ficou ligada e o serviço não está rodando (ex.: o app foi reaberto
-    // depois de reiniciar o celular), religa o serviço.
-    LaunchedEffect(Unit) {
-        if (store.autoEnabled && !WifiGuardService.running && hasPermissions() && store.load().isComplete) {
-            addLog("AUTO: religando o serviço.")
-            startGuard()
-        }
-    }
-
     // O sistema avisa o app quando se conecta a uma rede que veio das suas sugestões.
     // Com o serviço rodando, é ele quem registra o evento (para não duplicar no log).
     DisposableEffect(Unit) {
@@ -243,7 +235,8 @@ fun MainScreen(modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Smart Wifi — protótipo", style = MaterialTheme.typography.headlineSmall)
+        TextButton(onClick = onBack) { Text("← Voltar") }
+        Text("Smart Wifi — avançado (técnico)", style = MaterialTheme.typography.headlineSmall)
 
         // --- Permissões ---
         Card(Modifier.fillMaxWidth()) {

@@ -207,6 +207,14 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * O serviço passou a registrar as mudanças de conexão mesmo com o app fechado e com a tela apagada, usando os avisos do próprio Android (`NetworkCallback`), sem varredura nem consulta periódica: linhas `REDE: <rede> em <banda>, <sinal> dBm, bssid ..., link ... Mbps, internet validada/NÃO validada` (só quando rede, banda, nó ou validação mudam), `REDE: Wi-Fi desconectado.` e `INTERNET: agora sai pelo Wi-Fi/dados móveis.`
 * Com o serviço rodando, a tela deixa de registrar as mesmas linhas (para não duplicar). Sem o serviço, a tela continua registrando como antes.
 
+### Tela amigável (02/12/2026, ainda não testada no aparelho)
+
+* **Tela inicial**: cartão grande com o estado ("Wi-Fi 5 GHz, Schwartz_5G, sinal bom (-48 dBm)"; aviso quando a internet está saindo pelos dados móveis), interruptor "Troca automática", "Última troca" (gravada pelo serviço) e uma lista "Para funcionar bem": redes configuradas, permissões, isenção de bateria e confirmação de que o "Wi-Fi inteligente" da Samsung foi desativado.
+* **Tela de redes**: cadastro do par com validação (nomes diferentes, senha WPA2 de 8 a 63 caracteres) e atalho "Usar a rede conectada agora" para evitar erros de maiúsculas e minúsculas.
+* **Avançado**: o painel técnico anterior, com o log e os botões de teste, acessível por um botão na tela inicial.
+* Rótulos de sinal (excelente, boa, regular, fraca): 5 GHz a partir de -55, -65 e -75 dBm; 2,4 GHz a partir de -60, -70 e -80 dBm. São valores iniciais, sem calibração.
+* Ainda sem ícone e nome definitivos, sem tema próprio e sem criptografia das senhas.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

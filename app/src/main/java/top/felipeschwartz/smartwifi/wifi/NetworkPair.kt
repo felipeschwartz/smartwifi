@@ -71,6 +71,20 @@ class PairStore(context: Context) {
             prefs.edit().putBoolean("auto", value).apply()
         }
 
+    /** Texto da última troca de banda feita pelo app (mostrado na tela inicial). */
+    var lastSwitch: String
+        get() = prefs.getString("lastSwitch", "") ?: ""
+        set(value) {
+            prefs.edit().putString("lastSwitch", value).apply()
+        }
+
+    /** O usuário marcou que desativou o "Wi-Fi inteligente" da Samsung. */
+    var smartWifiOffConfirmed: Boolean
+        get() = prefs.getBoolean("smartOff", false)
+        set(value) {
+            prefs.edit().putBoolean("smartOff", value).apply()
+        }
+
     fun save(pair: NetworkPair) {
         prefs.edit()
             .putString("ssid24", pair.ssid24)

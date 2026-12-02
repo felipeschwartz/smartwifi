@@ -23,6 +23,8 @@ import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import top.felipeschwartz.smartwifi.AppLog
 import top.felipeschwartz.smartwifi.MainActivity
 import top.felipeschwartz.smartwifi.rules.Decider
@@ -246,6 +248,10 @@ class WifiGuardService : Service() {
             AppLog.add("AUTO: ${outcome.reason}")
             AppLog.add("AUTO: ${suggestions.apply(pair, target).message}")
             decider.onSwitched(nowMs)
+            val hora = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+            store.lastSwitch =
+                if (target == Band.GHZ_24) "passou para o 2,4 GHz às $hora"
+                else "voltou para o 5 GHz às $hora"
         }
 
         val status = if (now == null) "Sem Wi-Fi"
