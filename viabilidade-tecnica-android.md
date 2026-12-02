@@ -191,6 +191,17 @@ Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é c
 * Registra no log a linha `BOOT: ...`. Sem a permissão de notificações o aviso não aparece (fica registrado no log).
 * Limitação: a troca automática só volta depois que o usuário toca na notificação. A Samsung pode impedir o recebimento do aviso de reinício se o app estiver em "apps em suspensão".
 
+### Teste de 22 h 48 min com o app fechado (01/12 14:39 a 02/12 13:27, Galaxy S23 Ultra ou S26)
+
+Condições: serviço em segundo plano ligado, app fechado e isento da otimização de bateria, esperas de 6 s, limiares -75 e -65 dBm, versão com log em arquivo (sem o lembrete de reinício). Log de 146 linhas.
+
+* **O processo não foi encerrado em nenhum momento**: só uma linha `PROCESSO:` (a do início, às 14:39:20). Nenhum erro, varredura negada ou falha de sugestão no log. Isso responde à principal dúvida sobre a Samsung matar o serviço: não matou nas 22 h 48 min do teste, incluindo um período de 7 h 43 min com a tela apagada (22:17 a 06:00).
+* O serviço acompanhou a tela: 62 sessões de tela ligada (254,6 min no total, a maior com 31,2 min); 5 delas com menos de 6 s (a tela acende e apaga, por exemplo por notificações), 57 com 6 s ou mais.
+* **4 trocas automáticas em ~23 h**, todas bem-sucedidas, com o evento de conexão por sugestão em 3 a 7 s depois do pedido: 22:07:27 saída do 5 GHz (-78 dBm, tela ligada havia 228 s); 06:04:05 volta ao 5 GHz (-54 dBm, 11 s depois de ligar a tela); 08:03:49 saída (-84 dBm, 16 s depois de ligar a tela); 08:20:26 volta (-58 dBm, 7 s depois de ligar a tela).
+* Dois eventos de conexão por sugestão com a tela apagada e sem decisão do app (17:10:59 e 10:28:15): o próprio sistema reconectou usando as sugestões do app.
+* **Lacuna do log**: o serviço só registra decisões. As linhas de conexão (rede, banda, sinal, internet validada) vêm só da tela e só aparecem com o app aberto. Por isso não dá saber a que banda o sistema conectou nos dois eventos com a tela apagada, nem o sinal ao longo do dia.
+* Não medido: consumo de bateria do app (checar em Configurações, Bateria).
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
