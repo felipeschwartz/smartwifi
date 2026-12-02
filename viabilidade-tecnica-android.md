@@ -234,6 +234,14 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * **Tela de redes**: cada rede agora é um cartão separado (2,4 GHz e 5 GHz) com nome e senha; o atalho "Usar atual" ficou dentro do campo do nome (como o "Mostrar/Ocultar" da senha).
 * **Painel**: dois cartões em vez de três. O cartão da rede conectada reúne os detalhes (link, ponto de acesso, internet); o cartão de "rede conectada" separado só aparece quando o celular está sem Wi-Fi ou numa rede fora do par.
 
+### Redes já salvas no Android com o mesmo nome (02/12/2026)
+
+* **O app não pode esquecer redes salvas.** Conferido na documentação oficial: para apps com target 29 ou mais, `removeNetwork()` sempre retorna `false` e `getConfiguredNetworks()` sempre retorna lista vazia; a configuração da lista de redes é restrita a apps de sistema e DPCs. O app também não consegue nem ver quais redes estão salvas.
+* **Se uma rede salva atrapalha as sugestões, a documentação não diz.** As páginas consultadas não trazem nenhuma frase sobre a ordem entre redes salvas pelo usuário e sugestões do app, nem sobre o mesmo nome (SSID) nos dois casos. A única frase de ordem é que a plataforma escolhe o ponto de acesso com base na entrada do app e de outros.
+* **Evidência própria**: todos os testes confiáveis de troca foram feitos depois de esquecer as redes (o Wi-Fi do Samsung mostrava "Connected via SmartWifi"). Os testes anteriores, com as redes salvas, usavam a prioridade invertida, então não separam as duas causas. **Falta o teste direto**: redes salvas presentes, prioridade correta, e ver se a troca funciona e se aparece o evento de conexão por sugestão.
+* **Como detectar**: o evento `ACTION_WIFI_NETWORK_SUGGESTION_POST_CONNECTION` só chega quando a conexão veio de uma sugestão do app. Se o app pedir uma troca e o celular cair na rede esperada sem esse evento, é sinal de que uma rede salva está sendo usada no lugar da sugestão.
+* **Se o teste mostrar interferência**: acrescentar ao primeiro uso um passo com instruções e um botão que abre as configurações de Wi-Fi para esquecer as redes, e um aviso no painel quando a detecção acima disparar.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
