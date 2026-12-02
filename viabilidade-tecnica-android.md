@@ -202,6 +202,11 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * **Lacuna do log**: o serviço só registra decisões. As linhas de conexão (rede, banda, sinal, internet validada) vêm só da tela e só aparecem com o app aberto. Por isso não dá saber a que banda o sistema conectou nos dois eventos com a tela apagada, nem o sinal ao longo do dia.
 * Informado pelo usuário: nenhum problema notado durante o dia (sem quedas, trocas indesejadas ou lentidão). Bateria (tela "Battery activity" da Samsung, 01/12): SmartWifi 1,3% do consumo do dia (uso diário total de 98%, tela ligada 4 h 51 min), com 11 min de tela do próprio app. Esse dia inclui os testes manuais com o app aberto, então o custo do serviço sozinho é menor. Em 02/12 o app não aparece na lista. Para comparação no mesmo dia: Black Deck 15,3%, Instagram 5,7%, Maps 4,6%, Google 1,2%.
 
+### Registro de rede pelo serviço (02/12/2026, ainda não testado no aparelho)
+
+* O serviço passou a registrar as mudanças de conexão mesmo com o app fechado e com a tela apagada, usando os avisos do próprio Android (`NetworkCallback`), sem varredura nem consulta periódica: linhas `REDE: <rede> em <banda>, <sinal> dBm, bssid ..., link ... Mbps, internet validada/NÃO validada` (só quando rede, banda, nó ou validação mudam), `REDE: Wi-Fi desconectado.` e `INTERNET: agora sai pelo Wi-Fi/dados móveis.`
+* Com o serviço rodando, a tela deixa de registrar as mesmas linhas (para não duplicar). Sem o serviço, a tela continua registrando como antes.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

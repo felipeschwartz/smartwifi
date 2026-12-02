@@ -10,6 +10,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.IBinder
@@ -48,6 +53,57 @@ class WifiGuardService : Service() {
     private var lastNotifText = ""
     private var lastNotifMs = 0L
     private var receiversRegistered = false
+    private var networkCallbacksRegistered = false
+    private var lastWifiKey: String? = null
+    private var lastDefaultVia: String? = null
+
+    /**
+     * O Android avisa sempre que o Wi-Fi conecta, muda de rede/banda/nó ou perde a validação da
+     * internet, inclusive com a tela apagada. Não faz varredura nem consulta periódica.
+     */
+    private val wifiCallback = object : ConnectivityManager.NetworkCallback(
+        ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO
+    ) {
+        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+            val info = caps.transportInfo as? WifiInfo ?: return
+            val ssid = info.ssid?.removeSurrounding("\"")?.takeIf { it != WifiManager.UNKNOWN_SSID }
+            val band = Band.fromFrequency(info.frequency)
+            val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            // O sinal muda toda hora; só registra quando rede, banda, nó ou validação mudam.
+            val key = "$ssid|$band|${info.bssid}|$validated"
+            if (key == lastWifiKey) return
+            lastWifiKey = key
+            AppLog.add(
+                "REDE: ${ssid ?: "(nome oculto)"} em ${band.label}, ${info.rssi} dBm, " +
+                    "bssid ${info.bssid ?: "?"}, link ${info.linkSpeed} Mbps, " +
+                    "internet ${if (validated) "validada" else "NÃO validada"}"
+            )
+        }
+
+        override fun onLost(network: Network) {
+            lastWifiKey = null
+            AppLog.add("REDE: Wi-Fi desconectado.")
+        }
+    }
+
+    /** Avisa por onde a internet passou a sair (Wi-Fi ou dados móveis). */
+    private val defaultCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+            val via = when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "dados móveis"
+                else -> "outra rede"
+            }
+            if (via == lastDefaultVia) return
+            lastDefaultVia = via
+            AppLog.add("INTERNET: agora sai pelo $via.")
+        }
+
+        override fun onLost(network: Network) {
+            lastDefaultVia = null
+            AppLog.add("INTERNET: sem rede padrão.")
+        }
+    }
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -115,6 +171,7 @@ class WifiGuardService : Service() {
             ContextCompat.RECEIVER_EXPORTED,
         )
         receiversRegistered = true
+        registerNetworkCallbacks()
 
         AppLog.add("AUTO: serviço iniciado.")
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -128,6 +185,7 @@ class WifiGuardService : Service() {
         running = false
         looping = false
         handler.removeCallbacks(tickRunnable)
+        unregisterNetworkCallbacks()
         if (receiversRegistered) {
             try {
                 unregisterReceiver(screenReceiver)
@@ -193,6 +251,32 @@ class WifiGuardService : Service() {
         val status = if (now == null) "Sem Wi-Fi"
         else "${now.ssid ?: "?"} · ${now.band.label} · ${now.rssiDbm} dBm"
         updateNotification(status)
+    }
+
+    private fun registerNetworkCallbacks() {
+        try {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            cm.registerNetworkCallback(
+                NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+                wifiCallback,
+            )
+            cm.registerDefaultNetworkCallback(defaultCallback)
+            networkCallbacksRegistered = true
+        } catch (e: Exception) {
+            AppLog.add("AUTO: não consegui acompanhar a rede em segundo plano: ${e.message}")
+        }
+    }
+
+    private fun unregisterNetworkCallbacks() {
+        if (!networkCallbacksRegistered) return
+        try {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            cm.unregisterNetworkCallback(wifiCallback)
+            cm.unregisterNetworkCallback(defaultCallback)
+        } catch (e: Exception) {
+            // já removidos
+        }
+        networkCallbacksRegistered = false
     }
 
     // --- Notificação ---

@@ -217,7 +217,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     false -> "Wi-Fi SEM internet validada pelo Android"
                     null -> "sem Wi-Fi conectado"
                 }
-                addLog("INTERNET: sai pelo ${net.via}; $wifiText.")
+                if (!WifiGuardService.running) addLog("INTERNET: sai pelo ${net.via}; $wifiText.")
                 lastNetKey = netKey
             }
             scan = monitor.scanFor(
@@ -225,7 +225,8 @@ fun MainScreen(modifier: Modifier = Modifier) {
             )
             val key = now?.let { "${it.ssid}|${it.band}|${it.bssid}|${it.state}" } ?: "desconectado"
             if (key != lastKey) {
-                addLog(
+                // Com o serviço rodando, é ele quem registra as mudanças de rede (linhas REDE:).
+                if (!WifiGuardService.running) addLog(
                     if (now == null) "Desconectado do Wi-Fi."
                     else "Conectado a ${now.ssid ?: "(nome oculto)"} em ${now.band.label}, " +
                         "${now.rssiDbm} dBm, bssid ${now.bssid ?: "?"}, estado ${now.state}, link ${now.linkSpeedMbps} Mbps"
