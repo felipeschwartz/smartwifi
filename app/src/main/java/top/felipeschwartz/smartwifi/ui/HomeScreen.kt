@@ -94,7 +94,6 @@ fun HomeScreen(
     val c = connection
     val net = internet
     val inPair = pair.bandOf(c?.ssid)
-    val bannerQuality = if (c != null && inPair != null) signalQuality(inPair, c.rssiDbm, rules) else null
 
     Column(
         modifier = modifier
@@ -132,51 +131,22 @@ fun HomeScreen(
             }
         }
 
-        // --- Rede conectada (banner) ---
-        Card(Modifier.fillMaxWidth(), colors = qualityCardColors(bannerQuality)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Rede conectada", style = MaterialTheme.typography.labelLarge)
-                if (c == null) {
-                    Text("Sem Wi-Fi", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        if (net?.via == "dados móveis") "Usando dados móveis." else "Sem conexão com a internet.",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                } else {
-                    Text(c.ssid ?: "(nome oculto)", style = MaterialTheme.typography.headlineMedium)
-                    Text("${c.band.label} • ${c.rssiDbm} dBm", style = MaterialTheme.typography.headlineSmall)
-                    if (bannerQuality != null) {
+        // --- Conectado fora do par (ou sem Wi-Fi) ---
+        if (c == null || inPair == null) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Rede conectada", style = MaterialTheme.typography.labelLarge)
+                    if (c == null) {
+                        Text("Sem Wi-Fi", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            "Sinal: ${qualityText(bannerQuality).lowercase()}",
-                            style = MaterialTheme.typography.titleMedium,
+                            if (net?.via == "dados móveis") "Usando dados móveis." else "Sem conexão com a internet.",
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     } else {
+                        Text(c.ssid ?: "(nome oculto)", style = MaterialTheme.typography.headlineSmall)
+                        Text("${c.band.label} • ${c.rssiDbm} dBm", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Fora das redes configuradas: o app não interfere.",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    Text("Velocidade do link: ${c.linkSpeedMbps} Mbps", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "Ponto de acesso: ${c.bssid ?: "indisponível"}",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    net?.let {
-                        val via = if (it.via == "dados móveis") "pelos dados móveis" else "pelo Wi-Fi"
-                        val valid = when (it.wifiValidated) {
-                            true -> "Wi-Fi com internet validada"
-                            false -> "Wi-Fi sem internet validada"
-                            null -> ""
-                        }
-                        Text(
-                            "Internet saindo $via" + if (valid.isNotEmpty()) " • $valid" else "",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    if (inPair == Band.GHZ_5 && bannerQuality == Quality.BAD) {
-                        Text(
-                            if (autoOn) "Sinal ruim no 5 GHz: o app passa para o 2,4 GHz."
-                            else "Sinal ruim no 5 GHz. Ligue a troca automática para trocar sozinho.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -187,8 +157,8 @@ fun HomeScreen(
         // --- O par de redes ---
         if (pair.isComplete) {
             Text("Suas redes", style = MaterialTheme.typography.titleMedium)
-            NetworkCard(Band.GHZ_5, pair.ssid5, connection, scan, rules)
-            NetworkCard(Band.GHZ_24, pair.ssid24, connection, scan, rules)
+            NetworkCard(Band.GHZ_5, pair.ssid5, connection, scan, rules, net)
+            NetworkCard(Band.GHZ_24, pair.ssid24, connection, scan, rules, net)
             Text(
                 "Verde: sinal bom • Amarelo: razoável • Vermelho: ruim (no 5 GHz, é quando o app passa para o 2,4 GHz).",
                 style = MaterialTheme.typography.bodySmall,
@@ -234,6 +204,7 @@ private fun NetworkCard(
     connection: Connection?,
     scan: List<ScanEntry>,
     rules: Rules,
+    net: InternetState?,
 ) {
     val current = connection?.ssid == ssid
     val seen = scan.filter { it.ssid == ssid && it.ageMs < 120_000 }.maxByOrNull { it.rssiDbm }
@@ -246,7 +217,7 @@ private fun NetworkCard(
                 if (current) "${band.label} • conectada agora" else band.label,
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(ssid, style = MaterialTheme.typography.bodyLarge)
+            Text(ssid, style = MaterialTheme.typography.headlineSmall)
             if (rssi == null || quality == null) {
                 Text(
                     "Não detectada agora (fora de alcance ou varredura antiga).",
@@ -265,6 +236,26 @@ private fun NetworkCard(
                         "Abaixo de ${rules.leave5Dbm} dBm: o app passa para o 2,4 GHz.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                }
+            }
+            // Detalhes só no cartão da rede em que o celular está conectado.
+            if (current && connection != null) {
+                Text(
+                    "Velocidade do link: ${connection.linkSpeedMbps} Mbps",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "Ponto de acesso: ${connection.bssid ?: "indisponível"}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                net?.let {
+                    val via = if (it.via == "dados móveis") "pelos dados móveis" else "pelo Wi-Fi"
+                    val valid = when (it.wifiValidated) {
+                        true -> " • Wi-Fi com internet validada"
+                        false -> " • Wi-Fi sem internet validada"
+                        null -> ""
+                    }
+                    Text("Internet saindo $via$valid", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

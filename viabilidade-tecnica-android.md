@@ -228,6 +228,12 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * **Cores**: verde (bom), amarelo (razoável), vermelho (ruim). 5 GHz usa os mesmos limiares da regra: bom a partir do limite de volta (-65 dBm), razoável até o limite de saída (-75 dBm), ruim abaixo dele, que é quando o app passa para o 2,4 GHz. 2,4 GHz: bom a partir de -70 dBm, razoável até -80 dBm, ruim abaixo disso (cortes iniciais, sem calibração).
 * O painel pede varredura a cada 30 s apenas quando o serviço não está rodando (com o serviço, é ele quem pede).
 
+### Ajustes de tela pedidos pelo usuário após testar no S21 FE (02/12/2026; ainda não testados)
+
+* **Teclado cobrindo o campo**: com `enableEdgeToEdge()` o `adjustResize` do manifesto não faz efeito no Android atual; as telas com campos de texto (redes e Avançado) passaram a usar `imePadding()` (a área rolável encolhe quando o teclado abre e o campo em foco rola para ficar visível), e a raiz consome os insets já aplicados pelo Scaffold para não somar a barra de navegação.
+* **Tela de redes**: cada rede agora é um cartão separado (2,4 GHz e 5 GHz) com nome e senha; o atalho "Usar atual" ficou dentro do campo do nome (como o "Mostrar/Ocultar" da senha).
+* **Painel**: dois cartões em vez de três. O cartão da rede conectada reúne os detalhes (link, ponto de acesso, internet); o cartão de "rede conectada" separado só aparece quando o celular está sem Wi-Fi ou numa rede fora do par.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

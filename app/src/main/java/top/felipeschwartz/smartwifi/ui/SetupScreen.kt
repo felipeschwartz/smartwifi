@@ -2,12 +2,16 @@ package top.felipeschwartz.smartwifi.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,66 +49,57 @@ fun SetupScreen(
     var ssid5 by remember { mutableStateOf(saved.ssid5) }
     var pass5 by remember { mutableStateOf(saved.pass5) }
     var error by remember { mutableStateOf<String?>(null) }
+    var savedMessage by remember { mutableStateOf<String?>(null) }
     var showPass24 by remember { mutableStateOf(false) }
     var showPass5 by remember { mutableStateOf(false) }
-    var savedMessage by remember { mutableStateOf<String?>(null) }
 
+    /** Nome da rede a que o celular está conectado agora, ou null (e avisa o motivo). */
+    fun currentNetworkName(): String? {
+        val name = monitor.current()?.ssid
+        if (name == null) {
+            error = "Não consegui ler o nome da rede conectada. Conecte o celular a essa rede e confira as permissões."
+        } else {
+            error = null
+        }
+        return name
+    }
+
+    // imePadding: a tela encolhe quando o teclado abre, e o campo em foco rola para ficar visível.
     Column(
         modifier = modifier
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Suas redes", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Informe a rede de 2,4 GHz e a de 5 GHz da sua casa. Elas precisam ter nomes diferentes " +
                 "(por exemplo \"casa\" e \"casa5G\"). Digite exatamente como aparecem no Wi-Fi: " +
-                "maiúsculas e minúsculas contam. A senha de cada rede precisa ser WPA2.",
+                "maiúsculas e minúsculas contam. Para não errar o nome, conecte o celular à rede e " +
+                "toque em \"Usar atual\", dentro do campo. A senha de cada rede precisa ser WPA2.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
-        OutlinedTextField(
-            value = ssid24, onValueChange = { ssid24 = it },
-            label = { Text("Nome da rede 2,4 GHz") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
+        NetworkFields(
+            title = "Rede de 2,4 GHz",
+            ssid = ssid24,
+            onSsid = { ssid24 = it },
+            pass = pass24,
+            onPass = { pass24 = it },
+            showPass = showPass24,
+            onToggleShow = { showPass24 = !showPass24 },
+            onUseCurrent = { currentNetworkName()?.let { ssid24 = it } },
         )
-        TextButton(onClick = {
-            val name = monitor.current()?.ssid
-            if (name != null) ssid24 = name else error = "Não consegui ler o nome da rede conectada (falta permissão?)."
-        }) { Text("Usar a rede conectada agora") }
-        OutlinedTextField(
-            value = pass24, onValueChange = { pass24 = it },
-            label = { Text("Senha da rede 2,4 GHz") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-            visualTransformation = if (showPass24) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            trailingIcon = {
-                TextButton(onClick = { showPass24 = !showPass24 }) {
-                    Text(if (showPass24) "Ocultar" else "Mostrar")
-                }
-            },
-        )
-
-        OutlinedTextField(
-            value = ssid5, onValueChange = { ssid5 = it },
-            label = { Text("Nome da rede 5 GHz") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-        )
-        TextButton(onClick = {
-            val name = monitor.current()?.ssid
-            if (name != null) ssid5 = name else error = "Não consegui ler o nome da rede conectada (falta permissão?)."
-        }) { Text("Usar a rede conectada agora") }
-        OutlinedTextField(
-            value = pass5, onValueChange = { pass5 = it },
-            label = { Text("Senha da rede 5 GHz") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-            visualTransformation = if (showPass5) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            trailingIcon = {
-                TextButton(onClick = { showPass5 = !showPass5 }) {
-                    Text(if (showPass5) "Ocultar" else "Mostrar")
-                }
-            },
+        NetworkFields(
+            title = "Rede de 5 GHz",
+            ssid = ssid5,
+            onSsid = { ssid5 = it },
+            pass = pass5,
+            onPass = { pass5 = it },
+            showPass = showPass5,
+            onToggleShow = { showPass5 = !showPass5 },
+            onUseCurrent = { currentNetworkName()?.let { ssid5 = it } },
         )
 
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -140,5 +135,49 @@ fun SetupScreen(
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Continuar") }
         }
         OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Voltar") }
+
+        // Folga no fim, para o último botão poder subir acima do teclado.
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Um cartão com o nome e a senha de uma rede. */
+@Composable
+private fun NetworkFields(
+    title: String,
+    ssid: String,
+    onSsid: (String) -> Unit,
+    pass: String,
+    onPass: (String) -> Unit,
+    showPass: Boolean,
+    onToggleShow: () -> Unit,
+    onUseCurrent: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = ssid,
+                onValueChange = onSsid,
+                label = { Text("Nome da rede") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    TextButton(onClick = onUseCurrent) { Text("Usar atual") }
+                },
+            )
+            OutlinedTextField(
+                value = pass,
+                onValueChange = onPass,
+                label = { Text("Senha") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    TextButton(onClick = onToggleShow) { Text(if (showPass) "Ocultar" else "Mostrar") }
+                },
+            )
+        }
     }
 }
