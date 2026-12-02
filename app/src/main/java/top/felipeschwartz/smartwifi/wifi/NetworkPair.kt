@@ -78,6 +78,13 @@ class PairStore(context: Context) {
             prefs.edit().putString("lastSwitch", value).apply()
         }
 
+    /** A configuração inicial foi concluída (o app abre direto no painel). */
+    var setupDone: Boolean
+        get() = prefs.getBoolean("setupDone", false)
+        set(value) {
+            prefs.edit().putBoolean("setupDone", value).apply()
+        }
+
     /** O usuário marcou que desativou o "Wi-Fi inteligente" da Samsung. */
     var smartWifiOffConfirmed: Boolean
         get() = prefs.getBoolean("smartOff", false)

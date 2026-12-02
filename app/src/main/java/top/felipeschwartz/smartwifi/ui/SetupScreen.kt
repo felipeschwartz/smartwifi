@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import top.felipeschwartz.smartwifi.AppLog
 import top.felipeschwartz.smartwifi.wifi.NetworkPair
@@ -44,6 +45,8 @@ fun SetupScreen(
     var ssid5 by remember { mutableStateOf(saved.ssid5) }
     var pass5 by remember { mutableStateOf(saved.pass5) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showPass24 by remember { mutableStateOf(false) }
+    var showPass5 by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -73,8 +76,13 @@ fun SetupScreen(
             value = pass24, onValueChange = { pass24 = it },
             label = { Text("Senha da rede 2,4 GHz") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (showPass24) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            trailingIcon = {
+                TextButton(onClick = { showPass24 = !showPass24 }) {
+                    Text(if (showPass24) "Ocultar" else "Mostrar")
+                }
+            },
         )
 
         OutlinedTextField(
@@ -90,8 +98,13 @@ fun SetupScreen(
             value = pass5, onValueChange = { pass5 = it },
             label = { Text("Senha da rede 5 GHz") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (showPass5) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            trailingIcon = {
+                TextButton(onClick = { showPass5 = !showPass5 }) {
+                    Text(if (showPass5) "Ocultar" else "Mostrar")
+                }
+            },
         )
 
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

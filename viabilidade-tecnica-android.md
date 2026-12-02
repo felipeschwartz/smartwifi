@@ -221,6 +221,13 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * Ao salvar as redes (e também ao conceder as permissões, se as redes já existirem), o app envia ao Android as duas redes como sugestões com **preferência pelo 5 GHz**, e avisa que o Android pode pedir autorização para sugerir redes.
 * Observado pelo usuário: no S21 FE a depuração USB ficou bloqueada ("Bloqueado pelo Bloqueador automático", o Auto Blocker do One UI) até desligar a opção de comandos por cabo USB em Segurança e privacidade. O mesmo recurso pode barrar a instalação de um APK de fora da loja nos celulares da família.
 
+### Fluxo de configuração e painel (02/12/2026, sugestões do usuário; ainda não testado)
+
+* **Fluxo do primeiro uso**: permissões, depois redes (com botão Mostrar/Ocultar nas senhas), depois uma **tela intermediária "Quase pronto"** com o interruptor da troca automática, a isenção da bateria e a confirmação do "Wi-Fi inteligente" da Samsung, terminando no botão **"Concluir configuração inicial"**. Depois disso o app abre direto no painel. Quem já tinha redes e automação ligada antes desta versão pula a configuração inicial. A tela intermediária também abre depois, pelo botão "Ajustes da automação" do painel (com o botão "Voltar").
+* **Painel**: banner "Rede conectada" (nome, banda, sinal em dBm, rótulo do sinal, velocidade do link, ponto de acesso, por onde a internet sai) e, abaixo, um cartão para cada rede do par (5 GHz e 2,4 GHz) com o sinal ao vivo (da conexão ou da varredura), "visto há X s" e o aviso de que o app troca de banda quando o 5 GHz está ruim. Também mostra se a troca automática está ligada e a última troca.
+* **Cores**: verde (bom), amarelo (razoável), vermelho (ruim). 5 GHz usa os mesmos limiares da regra: bom a partir do limite de volta (-65 dBm), razoável até o limite de saída (-75 dBm), ruim abaixo dele, que é quando o app passa para o 2,4 GHz. 2,4 GHz: bom a partir de -70 dBm, razoável até -80 dBm, ruim abaixo disso (cortes iniciais, sem calibração).
+* O painel pede varredura a cada 30 s apenas quando o serviço não está rodando (com o serviço, é ele quem pede).
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

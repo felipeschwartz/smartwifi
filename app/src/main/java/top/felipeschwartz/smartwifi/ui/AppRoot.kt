@@ -18,7 +18,7 @@ import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.PairStore
 import top.felipeschwartz.smartwifi.wifi.SuggestionManager
 
-private enum class Screen { PERMISSIONS, HOME, SETUP, ADVANCED }
+private enum class Screen { PERMISSIONS, SETUP, FINISH, HOME, AUTOMATION, ADVANCED }
 
 /**
  * Envia as duas redes ao Android com preferência pelo 5 GHz (o ponto de partida do app).
@@ -38,16 +38,24 @@ internal fun applyInitialPreference(context: Context): String? {
 fun AppRoot(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val store = remember { PairStore(context) }
-    // Primeiro uso: permissões, depois redes. Com as redes já cadastradas, vai direto para o início.
+    // Primeiro uso: permissões, redes, ajustes finais (tela intermediária) e então o painel.
+    // Quem já tinha tudo configurado antes desta versão (redes e automação ligada) vai direto ao painel.
     var screen by remember {
+        val pair0 = store.load()
+        if (!store.setupDone && pair0.isComplete && store.autoEnabled) store.setupDone = true
         mutableStateOf(
             when {
-                store.load().isComplete -> Screen.HOME
+                store.setupDone -> Screen.HOME
                 !hasAllPermissions(context) -> Screen.PERMISSIONS
-                else -> Screen.SETUP
+                !pair0.isComplete -> Screen.SETUP
+                else -> Screen.FINISH
             }
         )
     }
+
+    /** Depois de salvar as redes: no primeiro uso segue para os ajustes finais; depois, volta ao painel. */
+    fun afterSetup(): Screen =
+        if (!store.setupDone && store.load().isComplete) Screen.FINISH else Screen.HOME
 
     // Se a automação ficou ligada e o serviço não está rodando (por exemplo, depois de reiniciar
     // o celular), religa o serviço agora que o app está aberto.
@@ -60,20 +68,34 @@ fun AppRoot(modifier: Modifier = Modifier) {
     }
 
     BackHandler(enabled = screen != Screen.HOME) {
-        screen = Screen.HOME
+        screen = if (screen == Screen.FINISH) Screen.SETUP else Screen.HOME
     }
 
     when (screen) {
         Screen.PERMISSIONS -> PermissionsScreen(
-            onDone = { screen = if (store.load().isComplete) Screen.HOME else Screen.SETUP },
+            onDone = { screen = if (store.load().isComplete) afterSetup() else Screen.SETUP },
+            modifier = modifier,
+        )
+        Screen.SETUP -> SetupScreen(
+            onDone = { screen = afterSetup() },
+            modifier = modifier,
+        )
+        Screen.FINISH -> AutomationScreen(
+            firstTime = true,
+            onDone = {
+                store.setupDone = true
+                screen = Screen.HOME
+            },
             modifier = modifier,
         )
         Screen.HOME -> HomeScreen(
             onOpenSetup = { screen = Screen.SETUP },
+            onOpenAutomation = { screen = Screen.AUTOMATION },
             onOpenAdvanced = { screen = Screen.ADVANCED },
             modifier = modifier,
         )
-        Screen.SETUP -> SetupScreen(
+        Screen.AUTOMATION -> AutomationScreen(
+            firstTime = false,
             onDone = { screen = Screen.HOME },
             modifier = modifier,
         )
