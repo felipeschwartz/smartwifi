@@ -215,6 +215,12 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * Rótulos de sinal (excelente, boa, regular, fraca): 5 GHz a partir de -55, -65 e -75 dBm; 2,4 GHz a partir de -60, -70 e -80 dBm. São valores iniciais, sem calibração.
 * Ainda sem ícone e nome definitivos, sem tema próprio e sem criptografia das senhas.
 
+### Primeiro uso: permissões antes das redes (02/12/2026, sugestão do usuário; ainda não testado)
+
+* No primeiro uso o app abre numa tela de **permissões** (localização precisa, dispositivos Wi-Fi por perto e notificações), antes do cadastro das redes, porque sem elas o atalho "Usar a rede conectada agora" não funciona. Se o usuário negar, a tela oferece abrir as configurações do app ou continuar mesmo assim.
+* Ao salvar as redes (e também ao conceder as permissões, se as redes já existirem), o app envia ao Android as duas redes como sugestões com **preferência pelo 5 GHz**, e avisa que o Android pode pedir autorização para sugerir redes.
+* Observado pelo usuário: no S21 FE a depuração USB ficou bloqueada ("Bloqueado pelo Bloqueador automático", o Auto Blocker do One UI) até desligar a opção de comandos por cabo USB em Segurança e privacidade. O mesmo recurso pode barrar a instalação de um APK de fora da loja nos celulares da família.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

@@ -93,6 +93,7 @@ fun HomeScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         granted = hasPermissions()
+        if (granted) applyInitialPreference(context)
     }
 
     fun requestBatteryExemption() {

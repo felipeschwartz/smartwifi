@@ -68,6 +68,11 @@ internal fun requiredPermissions(): Array<String> =
         arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     }
 
+/** Verdadeiro se todas as permissões necessárias estão concedidas. */
+internal fun hasAllPermissions(context: Context): Boolean = requiredPermissions().all {
+    ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+}
+
 @Composable
 fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current

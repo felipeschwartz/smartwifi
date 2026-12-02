@@ -44,6 +44,7 @@ fun SetupScreen(
     var ssid5 by remember { mutableStateOf(saved.ssid5) }
     var pass5 by remember { mutableStateOf(saved.pass5) }
     var error by remember { mutableStateOf<String?>(null) }
+    var savedMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = modifier
@@ -109,11 +110,22 @@ fun SetupScreen(
                 if (problem == null) {
                     store.save(p)
                     AppLog.add("Redes salvas: ${p.ssid24} / ${p.ssid5}")
-                    onDone()
+                    val result = applyInitialPreference(context)
+                    savedMessage = "Redes salvas. " +
+                        if (result != null) {
+                            "Preferência pelo 5 GHz enviada ao Android: $result " +
+                                "Se o Android pedir autorização para o app sugerir redes, aceite."
+                        } else {
+                            "Elas serão enviadas ao Android quando as permissões estiverem concedidas."
+                        }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Salvar") }
-        OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Voltar sem salvar") }
+        ) { Text(if (savedMessage == null) "Salvar" else "Salvar de novo") }
+        savedMessage?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Continuar") }
+        }
+        OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Voltar") }
     }
 }
