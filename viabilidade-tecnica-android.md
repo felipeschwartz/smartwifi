@@ -1,0 +1,255 @@
+# Smart Wifi — Viabilidade técnica no Android
+
+Registrado em 30/11/2026
+Concorrente analisado: SmartWiFiSelector
+
+> Nota: este arquivo foi recriado a partir do histórico da conversa. A versão original (com as 8 hipóteses completas e a seção "Desenho do app") não estava no repositório. Os trechos marcados com **[RECONSTRUIR]** precisam ser refeitos.
+
+## Concorrente: SmartWiFiSelector
+
+* Play Store: https://play.google.com/store/apps/details?id=com.tartar.strongestwifi
+* Troca para a rede com sinal mais forte (RSSI), com limiar configurável (ex.: ~20% mais forte), intervalo de scan ajustável, exclusão de redes, preferência por 5 GHz, modo sono e fallback para dados móveis.
+* App pago, com trial de 7 dias, cerca de 1,13 mil avaliações; última atualização em 23/07/2022.
+* Problemas relatados: parou de trocar sozinho em aparelhos mais novos e o gerenciador de bateria mata o serviço em segundo plano.
+* Lacuna: decide só pelo sinal, não pela qualidade real da conexão.
+
+## Restrições do Android (2026)
+
+### 1. App comum não troca de rede diretamente
+
+* Desde o Android 10, a configuração manual da lista de redes Wi-Fi é restrita a apps de sistema e DPCs (device owner/profile owner).
+* `enableNetwork()`, `disableNetwork()`, `reconnect()`, `disconnect()`, `removeNetwork()` e `reassociate()` sempre retornam `false` para apps com target 29+.
+* `setWifiEnabled()` também retorna `false`; o recomendado é abrir o painel de configurações (`Settings.Panel.ACTION_WIFI`).
+* Desde 31/08/2026, apps novos e atualizações no Google Play precisam ter target Android 16 (API 36). Não dá para usar um target antigo como atalho.
+
+### 2. Alternativa: API de sugestões (`WifiNetworkSuggestion`)
+
+* O app informa credenciais e prioridades (`setPriority`, `setPriorityGroup`), mas quem escolhe é o sistema.
+* O usuário aprova o app (por app, não por rede): no Android 11+ aparece uma caixa de diálogo com o app em primeiro plano ou uma notificação em segundo plano.
+* O app precisa da senha da rede; não consegue ler as redes que o usuário já salvou.
+* Se o usuário se desconectar manualmente de uma rede sugerida, ela deixa de ser considerada para conexão automática por um tempo.
+* **Prioridade: quanto MAIOR o número, maior a prioridade (0 é a menor).** Confirmado na documentação oficial em 01/12/2026. Antes este documento dizia o contrário (erro). `setPriority` existe desde a API 29; `setPriorityGroup` desde a API 31.
+* **minSdk 31 (Android 12)**: decisão mantida, mas o motivo anterior estava errado (`setPriority` não exige API 31). Confirmar a versão do Android do S20 FE (saiu com Android 10).
+
+### 3. Limites de varredura (scan)
+
+* Em primeiro plano: rajada de até 4 varreduras e, depois, cerca de 1 a cada 30 s. Quando há limitação, o Android devolve os resultados anteriores em vez de dar erro.
+* Em segundo plano: varreduras completas só algumas vezes por hora; o Android Vitals considera excessivo mais de 4 por hora.
+* Dá para ouvir passivamente o broadcast `SCAN_RESULTS_AVAILABLE_ACTION` (varreduras feitas por outros apps ou pelo sistema).
+* Exige permissão de localização; em segundo plano, também `ACCESS_BACKGROUND_LOCATION` e serviço em primeiro plano.
+
+### 4. Medição de performance
+
+* Só dá para medir latência, perda de pacotes e vazão da rede conectada no momento.
+* De redes onde o aparelho não está conectado, só se obtém o sinal (RSSI) via varredura.
+
+## Direções possíveis
+
+1. Monitorar continuamente a qualidade da conexão atual (latência, perda, vazão).
+2. Quando a qualidade cair: (a) ajustar a prioridade das redes cadastradas no app via sugestões, ou (b) notificar o usuário e abrir o painel de Wi-Fi para trocar com um toque.
+3. Diferencial: histórico de desempenho por rede/BSSID (por horário, por local) e, eventualmente, dados compartilhados entre usuários, para decidir por qualidade real e não só pelo sinal.
+4. Stack: em React Native/Expo, a parte de Wi-Fi exige módulo nativo em Kotlin (development build; não funciona no Expo Go).
+5. iOS: ainda mais restrito; não permite listar as redes próximas.
+
+## Decisões (30/11/2026)
+
+* **Plataforma:** só Android. Uso próprio e da família; Play Store fica para depois.
+* **Redes:** cada rede 5 GHz tem seu par 2,4 GHz com nomes diferentes (ex.: `schwartz` e `schwartz5G`). Isso é uma regra do app e dispensa a distinção por BSSID.
+* **Mesh:** a rede da casa é mesh. Cada nó tem seu BSSID, mas o nome por banda é o mesmo. O app decide só entre 5 GHz e 2,4 GHz; a troca entre nós é do roaming do sistema. Registrar o nó atual no histórico.
+* **Troca:** automática, pela API de sugestões. Plano B: notificação + painel de Wi-Fi.
+* **Regra:** sai do 5 GHz quando o sinal chega a ~1 ou 2 barras, mesmo com a conexão funcionando. Usar dBm, não barras.
+  * Histerese: sai abaixo de -75 dBm, volta acima de -65 dBm (palpites, a calibrar), exigindo que a condição se mantenha por alguns segundos.
+  * Não comparar RSSI entre bandas; olhar o 5 GHz isoladamente.
+  * A volta ao 5 GHz depende do RSSI de varreduras, então tende a ser mais lenta que a ida.
+* **Tela:** o app só age com a tela ligada. Ligou a tela, varre, e se o 5 GHz estiver com bom sinal, troca. Para receber o aviso de tela ligada, o app precisa de serviço em primeiro plano (notificação fixa).
+* **Linguagem:** Kotlin nativo, minSdk 31. Pacote sugerido: `com.felipeschwartz.smartwifi`.
+* **Aparelhos de teste:** Galaxy S23 Ultra, S26, S21 FE e S20 FE (começar por S23 Ultra ou S26).
+* **Ambiente:** Android Studio no Linux; projeto fora de pastas sincronizadas. A pessoa cria o esqueleto no Android Studio, o código é escrito por aqui.
+
+## Hipóteses do protótipo (a confirmar nos aparelhos)
+
+Respostas do Felipe, tratadas como hipóteses e não como fatos:
+
+1. Subir a prioridade de `schwartz` faz o sistema sair do `schwartz5G` mesmo com a conexão ainda funcionando (sinal fraco, 1 ou 2 barras).
+2. Com a tela apagada, nada acontece; com a tela ligada, a troca ocorre após a varredura.
+3. As redes já salvas no sistema não atrapalham (risco: podem ter preferência sobre as sugestões).
+4. A One UI suspende o app em segundo plano (provável; mitigar com isenção da otimização de bateria e serviço em primeiro plano).
+
+**[RECONSTRUIR]** As outras 4 hipóteses da versão original não estão no histórico.
+
+## Desenho do app
+
+**[RECONSTRUIR]** A seção original cobria: conceitos (par de redes, estado atual, preferência, regra com histerese; maior número = maior prioridade), telas (Início, Redes, Regras, Diagnóstico com log exportável, Permissões), componentes (monitor da rede atual, leitor de varredura, enviador de sugestões, decisor puro e testável, serviço em primeiro plano reagindo à tela ligando), fluxo da automação, permissões (tipo do serviço em primeiro plano a confirmar) e quatro fases (sondagem manual, automação, medição de qualidade real, acabamento).
+
+## Primeiro protótipo
+
+* Tela para cadastrar um par de redes (2,4 GHz e 5 GHz) com senha
+* Pedido de permissão de localização e aprovação das sugestões
+* Painel ao vivo com banda, RSSI e velocidade do link da rede atual
+* Botão manual para alternar a prioridade entre as redes
+
+A regra automática e o serviço de "tela ligada" ficam para a segunda rodada.
+
+## Resultados com a prioridade corrigida (01/12/2026, Galaxy S23 Ultra ou S26, sinal forte)
+
+Só as sugestões do app estavam em jogo (redes salvas esquecidas; o Wi-Fi do Samsung mostrava "Connected via SmartWifi").
+
+* Em 6 de 6 envios de prioridade, o celular foi sozinho para a banda preferida em 4 a 5 s (11:09:30 a 11:10:45), sempre com o evento de conexão por sugestão e estado COMPLETED.
+* A conexão ao 5 GHz por sugestão funciona (senha e segurança corretas, link de 1080 a 1200 Mbps).
+* Cada troca tem uma queda de cerca de 3 a 4 s ("Desconectado"), porque o app remove todas as sugestões e as reenvia. Não se sabe se dá para mudar a prioridade sem derrubar a conexão.
+* Todos os testes foram com sinal forte nas duas bandas (-27 a -43 dBm). Falta testar com o 5 GHz fraco (perto de -75 dBm).
+* Conectar a uma rede manualmente nas configurações salva a rede de novo e pode anular as sugestões. Testes devem evitar conexão manual.
+
+Próximos testes: 5 GHz fraco com "Priorizar 2,4 GHz" (a troca acontece?), 5 GHz fraco com "Priorizar 5 GHz" (o sistema fica preso no 5 GHz fraco?), e mudança de prioridade sem remover as sugestões.
+
+### Teste com o 5 GHz fraco (01/12/2026, 11:14 a 11:22)
+
+* O celular ficou no 5 GHz a -75, -77 e -82 dBm por cerca de 4 min, com o 5 GHz preferido e o 2,4 GHz disponível a -64 dBm. O sistema não saiu por conta própria. O link caiu de 1200 Mbps (-39 dBm) para 34 Mbps (-82 dBm).
+* "Priorizar 2,4 GHz" nesse ponto levou o celular ao 2,4 GHz em 11 s (11:18:42 a 11:18:53), passando por ASSOCIATING e ASSOCIATED.
+* "Priorizar 5 GHz" num ponto fraco (5 GHz a -71 dBm no nó mais próximo, -83 no outro): o sistema reconectou no 2,4 GHz (-65 dBm) em 14 s. A prioridade é uma preferência; o sistema recusa um 5 GHz fraco demais. Amostra única.
+* Voltar ao 5 GHz sozinho, estando perto do nó com o 5 GHz preferido: ainda não comprovado (a captura foi poucos segundos depois da chegada).
+* Com sinal ruim a troca é mais lenta (11 a 14 s) do que com sinal forte (4 a 5 s).
+
+### Automação e escolha entre Wi-Fi e dados móveis (01/12/2026, 13:57 a 14:05)
+
+* A automação funcionou nos dois sentidos: saiu do 5 GHz a -78 dBm depois de 10 s (14:03:22) e conectou no 2,4 GHz em 4 s (14:03:26); voltou ao 5 GHz com o 5 GHz visto a -54 dBm depois de 16 s (14:05:10) e conectou em 5 s (14:05:15). Antes, em outra rodada, a saída levou 14 s com sinal pior.
+* O Wi-Fi 2,4 GHz continuou conectado, mas o Android passou o tráfego para os dados móveis: às 14:03:42 a internet passou a sair pelos dados móveis com o Wi-Fi ainda conectado e validado pelo Android (nenhuma linha "Desconectado" entre 14:03:26 e 14:05:10); voltou ao Wi-Fi às 14:04:36. O mesmo aconteceu às 14:01:45, ainda no 5 GHz a -68/-74 dBm.
+* Quem decide por onde a internet sai (Wi-Fi ou dados móveis) é o sistema, não a API de sugestões. Não se sabe se é a pontuação de rede do Android ou um recurso da Samsung (algo como trocar para dados móveis quando o Wi-Fi está instável). A confirmar desativando o recurso e repetindo o teste.
+* O app não tem como forçar o uso do Wi-Fi. Pode apenas mostrar o que está acontecendo (painel "Internet sai pelo" e "Wi-Fi validado pelo Android").
+
+### Com o "Wi-Fi inteligente" da Samsung desativado (01/12/2026, 14:10 a 14:13)
+
+* O usuário desativou o recurso "Wi-Fi inteligente" da One UI antes desta rodada.
+* Depois de conectar no 2,4 GHz (14:12:04, validado às 14:12:10), a internet ficou no Wi-Fi por cerca de 63 s, até o app voltar ao 5 GHz (14:13:17). Nenhuma troca para dados móveis. Na rodada anterior (recurso ligado), a internet saiu do Wi-Fi 14 s depois de conectar no 2,4 GHz.
+* É uma rodada só; falta repetir algumas vezes para confirmar. Se confirmar, o app deve orientar o usuário a desativar esse recurso, e a instalação deve incluir esse passo.
+* Tempos nesta rodada: saída do 5 GHz fraco (-82 dBm) em cerca de 8 s até conectar no 2,4 GHz, internet validada 14 s depois do disparo; volta ao 5 GHz em 4 s, validada 6 s depois.
+
+## Resultados dos testes (30/11/2026, Galaxy S23 Ultra ou S26, protótipo)
+
+Observações do log do protótipo. Onde há dúvida, está dito. Nada aqui é conclusão final.
+
+> **Atenção:** todos os testes abaixo, até 01/12/2026, usaram a prioridade ao contrário. O app mandava 0 para a banda preferida, mas na API 0 é a MENOR prioridade. Os botões "Priorizar 2,4 GHz" e "Priorizar 5 GHz" davam, na prática, prioridade à banda oposta. Em 5 de 5 reenvios de sugestões o sistema conectou na banda oposta à que o app dizia preferir, o que bate com isso. Os resultados precisam ser refeitos com a numeração corrigida (commit de 01/12/2026). Conclusões abaixo sobre "a prioridade não manda" ficam suspensas até lá.
+
+**Função principal (voltar ao 5 GHz sem barrar o 2,4 GHz)**
+* Sem sugestões do app, o celular ficou no 2,4 GHz (-36 dBm) por mais de 1,5 min perto do nó, mesmo com o 5 GHz forte (~-40 dBm). Esse é o problema que o app deve resolver.
+* Depois de "Priorizar 5 GHz", o celular passou para o 5 GHz em cerca de 40 s (17:38:38 para 17:39:24). Não está provado que foi pela sugestão: o evento de conexão por sugestão não apareceu (ver erro abaixo).
+
+**Sinal fraco**
+* Com o 5 GHz a -73/-74 dBm e o 2,4 GHz priorizado, o celular ficou no 5 GHz por mais de 2 min. Só trocou para o 2,4 GHz cerca de 20 s depois de "Remover sugestões", e a causa não ficou clara (a remoção ou o sinal ter piorado). Só a prioridade provavelmente não tira o celular de um 5 GHz fraco.
+* Com o 5 GHz priorizado, o celular ficou nele a -70/-72 dBm e não deixou o 2,4 GHz entrar. Risco: priorizar o 5 GHz o tempo todo barra o 2,4 GHz. A regra deve baixar a prioridade do 5 GHz quando o sinal dele enfraquecer.
+
+**Remover e reenviar sugestões**
+* Derruba a conexão atual e o sistema reconecta na banda oposta (2 amostras: 17:41:09 e 17:41:29). Pode ser uma alavanca de troca rápida. Precisa de mais amostras.
+
+**Outras observações**
+* Roaming entre os nós da mesh funciona pelo sistema, mesmo a -70 dBm.
+* O 2,4 GHz mostra sinal 13 a 15 dB mais forte que o 5 GHz no mesmo nó. Não comparar entre bandas.
+* Em trocas de rede aparecem leituras transitórias (nome oculto, BSSID vazio ou 00:00..., RSSI -127). O decisor deve ignorá-las.
+* Alternância rápida entre bandas (5 vezes em 25 s, 17:39:42 a 17:40:06) sem toque nos botões: a regra precisa de histerese e de tempo mínimo.
+* O app aparece como autorizado a sugerir redes (a lista do sistema mostra as sugestões), mas nenhum aviso de aprovação apareceu na rodada 1.
+* "Ver sugestões do sistema" lista as sugestões guardadas (Android 13+).
+
+**Erro corrigido no protótipo:** o evento "conectou por sugestão" não chegava porque faltava `setIsAppInteractionRequired(true)`. Corrigido na branch; ainda não testado.
+
+**Pendente**
+* Repetir o teste de voltar ao 5 GHz com o evento ativo (3 repetições).
+* Rodada 2: só as sugestões do app, sem as redes salvas no sistema. O usuário já a fez, mas o resultado ainda não foi analisado.
+* Testar a alavanca de remover/reenviar sugestões como troca forçada.
+* Botões "Priorizar 2,4 GHz / 5 GHz" são ferramentas de teste e não existem no app final.
+
+## Serviço em segundo plano (01/12/2026, ainda não testado no aparelho)
+
+* `WifiGuardService`: serviço em primeiro plano (tipo `location`) com notificação fixa. Escuta o aviso de tela ligada/apagada; com a tela ligada roda a regra a cada 2 s (varredura a cada 30 s), com a tela apagada fica em espera. Ao ligar a tela a espera do decisor recomeça do zero.
+* Limiares e o estado "automação ligada" ficam gravados no aparelho; o serviço os lê. A tela só liga/desliga o serviço e mostra o log compartilhado.
+* Permissões novas: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. A tela tem botão para pedir a isenção da otimização de bateria.
+* Pontos a verificar: se a One UI suspende o serviço mesmo com a isenção; se a varredura e a leitura da rede funcionam com o app em segundo plano; se o serviço sobrevive à tela apagada por horas; religar depois de reiniciar o celular só acontece ao abrir o app (inicialização automática ainda não implementada). Correção em 01/12/2026, conferida na documentação oficial: o tipo `location` NÃO está na lista de tipos bloqueados em BOOT_COMPLETED (Android 15: dataSync, camera, mediaPlayback, phoneCall, mediaProjection, microphone), mas um serviço `location` não pode ser criado com o app em segundo plano (caso do boot) a menos que o usuário tenha concedido ACCESS_BACKGROUND_LOCATION ("Permitir o tempo todo"). Ou seja: é possível iniciar pelo boot, desde que a localização esteja liberada o tempo todo. A documentação consultada não trata de varredura de Wi-Fi nem de RECEIVE_BOOT_COMPLETED.
+
+### Serviço em segundo plano: primeiro teste (01/12/2026, 14:25 a 14:29, Galaxy S23 Ultra ou S26)
+
+* Permissões concedidas, app isento da otimização de bateria, automação ligada às 14:26:26.
+* O serviço acompanhou a tela: em espera às 14:26:55 e 14:28:36 (tela apagou), ativo às 14:27:57 e 14:29:10 (tela ligou).
+* Saída do 5 GHz fraco: tela ligou às 14:27:57; às 14:28:07 (10 s depois, com o 5 GHz a -82 dBm) a regra decidiu; conectou no 2,4 GHz às 14:28:13 (6 s) e a internet ficou validada pelo Wi-Fi às 14:28:17.
+* Volta ao 5 GHz: tela ligou às 14:29:10; às 14:29:30 a regra decidiu (5 GHz visto a -35 dBm por 16 s); conectou às 14:29:34 e a internet ficou validada às 14:29:36.
+* O evento de conexão por sugestão passou a ser registrado pelo serviço.
+* A espera recomeça do zero quando a tela liga (a primeira decisão sai 10 a 20 s depois de ligar a tela).
+* Informado pelo usuário: antes de se afastar do roteador, o app foi fechado por completo (removido dos recentes); a notificação continuou ativa e as trocas acima aconteceram com o app fechado. O app só foi reaberto longe do roteador para olhar o sinal.
+* Não verificado: notificação por longos períodos, tela apagada por horas, reinício do aparelho.
+
+### Log em arquivo (01/12/2026, ainda não testado no aparelho)
+
+* O log é gravado também em arquivo (`smartwifi.log`, girado em 512 KB; o anterior fica em `smartwifi.log.1`) e recarregado quando o app abre. Cada início de processo registra a linha `PROCESSO: o app iniciou (processo novo)`: se aparecer no meio do dia sem o usuário ter aberto o app, o Android encerrou o processo (é o sinal de que a Samsung matou o serviço).
+* Botões "Compartilhar log" (envia o arquivo completo por `FileProvider`) e "Limpar log".
+
+### Esperas ajustáveis (01/12/2026)
+
+* As esperas para sair do 5 GHz fraco e para voltar ao 5 GHz bom passaram a ser ajustáveis na tela (segundos) e a ter padrão menor: 6 s para sair e 6 s para voltar (antes 10 s e 15 s). Intervalo mínimo entre trocas continua 60 s.
+* A volta ao 5 GHz ainda depende de uma varredura recente (3 a 5 s, limitada pelo Android); a saída usa o sinal da conexão atual e não precisa de varredura.
+
+### Lembrete após reiniciar o celular (01/12/2026, ainda não testado no aparelho)
+
+* Em vez de iniciar o serviço sozinho no boot (exigiria a localização "o tempo todo"), o app recebe `BOOT_COMPLETED` e, se a automação estava ligada, mostra uma notificação "Smart Wifi parado: toque para abrir o app". Ao abrir o app, a tela religa o serviço (como já fazia) e o lembrete é removido.
+* Registra no log a linha `BOOT: ...`. Sem a permissão de notificações o aviso não aparece (fica registrado no log).
+* Limitação: a troca automática só volta depois que o usuário toca na notificação. A Samsung pode impedir o recebimento do aviso de reinício se o app estiver em "apps em suspensão".
+
+### Teste de 22 h 48 min com o app fechado (01/12 14:39 a 02/12 13:27, Galaxy S23 Ultra ou S26)
+
+Condições: serviço em segundo plano ligado, app fechado e isento da otimização de bateria, esperas de 6 s, limiares -75 e -65 dBm, versão com log em arquivo (sem o lembrete de reinício). Log de 146 linhas.
+
+* **O processo não foi encerrado em nenhum momento**: só uma linha `PROCESSO:` (a do início, às 14:39:20). Nenhum erro, varredura negada ou falha de sugestão no log. Isso responde à principal dúvida sobre a Samsung matar o serviço: não matou nas 22 h 48 min do teste, incluindo um período de 7 h 43 min com a tela apagada (22:17 a 06:00).
+* O serviço acompanhou a tela: 62 sessões de tela ligada (254,6 min no total, a maior com 31,2 min); 5 delas com menos de 6 s (a tela acende e apaga, por exemplo por notificações), 57 com 6 s ou mais.
+* **4 trocas automáticas em ~23 h**, todas bem-sucedidas, com o evento de conexão por sugestão em 3 a 7 s depois do pedido: 22:07:27 saída do 5 GHz (-78 dBm, tela ligada havia 228 s); 06:04:05 volta ao 5 GHz (-54 dBm, 11 s depois de ligar a tela); 08:03:49 saída (-84 dBm, 16 s depois de ligar a tela); 08:20:26 volta (-58 dBm, 7 s depois de ligar a tela).
+* Dois eventos de conexão por sugestão com a tela apagada e sem decisão do app (17:10:59 e 10:28:15): o próprio sistema reconectou usando as sugestões do app.
+* **Lacuna do log**: o serviço só registra decisões. As linhas de conexão (rede, banda, sinal, internet validada) vêm só da tela e só aparecem com o app aberto. Por isso não dá saber a que banda o sistema conectou nos dois eventos com a tela apagada, nem o sinal ao longo do dia.
+* Informado pelo usuário: nenhum problema notado durante o dia (sem quedas, trocas indesejadas ou lentidão). Bateria (tela "Battery activity" da Samsung, 01/12): SmartWifi 1,3% do consumo do dia (uso diário total de 98%, tela ligada 4 h 51 min), com 11 min de tela do próprio app. Esse dia inclui os testes manuais com o app aberto, então o custo do serviço sozinho é menor. Em 02/12 o app não aparece na lista. Para comparação no mesmo dia: Black Deck 15,3%, Instagram 5,7%, Maps 4,6%, Google 1,2%.
+
+### Registro de rede pelo serviço (02/12/2026, ainda não testado no aparelho)
+
+* O serviço passou a registrar as mudanças de conexão mesmo com o app fechado e com a tela apagada, usando os avisos do próprio Android (`NetworkCallback`), sem varredura nem consulta periódica: linhas `REDE: <rede> em <banda>, <sinal> dBm, bssid ..., link ... Mbps, internet validada/NÃO validada` (só quando rede, banda, nó ou validação mudam), `REDE: Wi-Fi desconectado.` e `INTERNET: agora sai pelo Wi-Fi/dados móveis.`
+* Com o serviço rodando, a tela deixa de registrar as mesmas linhas (para não duplicar). Sem o serviço, a tela continua registrando como antes.
+
+### Tela amigável (02/12/2026, ainda não testada no aparelho)
+
+* **Tela inicial**: cartão grande com o estado ("Wi-Fi 5 GHz, Schwartz_5G, sinal bom (-48 dBm)"; aviso quando a internet está saindo pelos dados móveis), interruptor "Troca automática", "Última troca" (gravada pelo serviço) e uma lista "Para funcionar bem": redes configuradas, permissões, isenção de bateria e confirmação de que o "Wi-Fi inteligente" da Samsung foi desativado.
+* **Tela de redes**: cadastro do par com validação (nomes diferentes, senha WPA2 de 8 a 63 caracteres) e atalho "Usar a rede conectada agora" para evitar erros de maiúsculas e minúsculas.
+* **Avançado**: o painel técnico anterior, com o log e os botões de teste, acessível por um botão na tela inicial.
+* Rótulos de sinal (excelente, boa, regular, fraca): 5 GHz a partir de -55, -65 e -75 dBm; 2,4 GHz a partir de -60, -70 e -80 dBm. São valores iniciais, sem calibração.
+* Ainda sem ícone e nome definitivos, sem tema próprio e sem criptografia das senhas.
+
+### Primeiro uso: permissões antes das redes (02/12/2026, sugestão do usuário; ainda não testado)
+
+* No primeiro uso o app abre numa tela de **permissões** (localização precisa, dispositivos Wi-Fi por perto e notificações), antes do cadastro das redes, porque sem elas o atalho "Usar a rede conectada agora" não funciona. Se o usuário negar, a tela oferece abrir as configurações do app ou continuar mesmo assim.
+* Ao salvar as redes (e também ao conceder as permissões, se as redes já existirem), o app envia ao Android as duas redes como sugestões com **preferência pelo 5 GHz**, e avisa que o Android pode pedir autorização para sugerir redes.
+* Observado pelo usuário: no S21 FE a depuração USB ficou bloqueada ("Bloqueado pelo Bloqueador automático", o Auto Blocker do One UI) até desligar a opção de comandos por cabo USB em Segurança e privacidade. O mesmo recurso pode barrar a instalação de um APK de fora da loja nos celulares da família.
+
+### Fluxo de configuração e painel (02/12/2026, sugestões do usuário; ainda não testado)
+
+* **Fluxo do primeiro uso**: permissões, depois redes (com botão Mostrar/Ocultar nas senhas), depois uma **tela intermediária "Quase pronto"** com o interruptor da troca automática, a isenção da bateria e a confirmação do "Wi-Fi inteligente" da Samsung, terminando no botão **"Concluir configuração inicial"**. Depois disso o app abre direto no painel. Quem já tinha redes e automação ligada antes desta versão pula a configuração inicial. A tela intermediária também abre depois, pelo botão "Ajustes da automação" do painel (com o botão "Voltar").
+* **Painel**: banner "Rede conectada" (nome, banda, sinal em dBm, rótulo do sinal, velocidade do link, ponto de acesso, por onde a internet sai) e, abaixo, um cartão para cada rede do par (5 GHz e 2,4 GHz) com o sinal ao vivo (da conexão ou da varredura), "visto há X s" e o aviso de que o app troca de banda quando o 5 GHz está ruim. Também mostra se a troca automática está ligada e a última troca.
+* **Cores**: verde (bom), amarelo (razoável), vermelho (ruim). 5 GHz usa os mesmos limiares da regra: bom a partir do limite de volta (-65 dBm), razoável até o limite de saída (-75 dBm), ruim abaixo dele, que é quando o app passa para o 2,4 GHz. 2,4 GHz: bom a partir de -70 dBm, razoável até -80 dBm, ruim abaixo disso (cortes iniciais, sem calibração).
+* O painel pede varredura a cada 30 s apenas quando o serviço não está rodando (com o serviço, é ele quem pede).
+
+### Ajustes de tela pedidos pelo usuário após testar no S21 FE (02/12/2026; ainda não testados)
+
+* **Teclado cobrindo o campo**: com `enableEdgeToEdge()` o `adjustResize` do manifesto não faz efeito no Android atual; as telas com campos de texto (redes e Avançado) passaram a usar `imePadding()` (a área rolável encolhe quando o teclado abre e o campo em foco rola para ficar visível), e a raiz consome os insets já aplicados pelo Scaffold para não somar a barra de navegação.
+* **Tela de redes**: cada rede agora é um cartão separado (2,4 GHz e 5 GHz) com nome e senha; o atalho "Usar atual" ficou dentro do campo do nome (como o "Mostrar/Ocultar" da senha).
+* **Painel**: dois cartões em vez de três. O cartão da rede conectada reúne os detalhes (link, ponto de acesso, internet); o cartão de "rede conectada" separado só aparece quando o celular está sem Wi-Fi ou numa rede fora do par.
+
+### Redes já salvas no Android com o mesmo nome (02/12/2026)
+
+* **O app não pode esquecer redes salvas.** Conferido na documentação oficial: para apps com target 29 ou mais, `removeNetwork()` sempre retorna `false` e `getConfiguredNetworks()` sempre retorna lista vazia; a configuração da lista de redes é restrita a apps de sistema e DPCs. O app também não consegue nem ver quais redes estão salvas.
+* **Se uma rede salva atrapalha as sugestões, a documentação não diz.** As páginas consultadas não trazem nenhuma frase sobre a ordem entre redes salvas pelo usuário e sugestões do app, nem sobre o mesmo nome (SSID) nos dois casos. A única frase de ordem é que a plataforma escolhe o ponto de acesso com base na entrada do app e de outros.
+* **Evidência própria**: todos os testes confiáveis de troca foram feitos depois de esquecer as redes (o Wi-Fi do Samsung mostrava "Connected via SmartWifi"). Os testes anteriores, com as redes salvas, usavam a prioridade invertida, então não separam as duas causas. **Falta o teste direto**: redes salvas presentes, prioridade correta, e ver se a troca funciona e se aparece o evento de conexão por sugestão.
+* **Como detectar**: o evento `ACTION_WIFI_NETWORK_SUGGESTION_POST_CONNECTION` só chega quando a conexão veio de uma sugestão do app. Se o app pedir uma troca e o celular cair na rede esperada sem esse evento, é sinal de que uma rede salva está sendo usada no lugar da sugestão.
+* **Resultado do teste direto (02/12/2026, S21 FE, informado pelo usuário)**: com as redes salvas no Android, o sistema **não seguiu a regra** (não foi para o 2,4 GHz com o sinal fraco nem voltou ao 5 GHz com o sinal bom) enquanto elas não foram apagadas. Ou seja, **redes salvas com o mesmo nome atrapalham**: é preciso esquecê-las manualmente nas configurações do Wi-Fi.
+* **Implementado em resposta (ainda não testado)**: (1) na tela intermediária do primeiro uso, um item com a explicação, o caminho (Configurações > Conexões > Wi-Fi > engrenagem > Esquecer), um botão que abre as configurações de Wi-Fi e uma confirmação; (2) detecção no serviço: depois de pedir uma troca, se em 30 s não chegar o evento de conexão por sugestão, o app registra `AVISO: ...` e mostra no painel o cartão "Atenção: rede salva no Android", com os botões "Abrir Wi-Fi" e "Já esqueci"; o aviso some quando um evento de sugestão chega.
+* **Se o teste mostrar interferência**: acrescentar ao primeiro uso um passo com instruções e um botão que abre as configurações de Wi-Fi para esquecer as redes, e um aviso no painel quando a detecção acima disparar.
+
+## Fontes
+
+* Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
+* Visão geral da infraestrutura Wi-Fi: https://developer.android.com/develop/connectivity/wifi/wifi-infrastructure
+* Mudanças de privacidade do Android 10: https://developer.android.com/about/versions/10/privacy/changes
+* Visão geral de varredura Wi-Fi: https://developer.android.com/develop/connectivity/wifi/wifi-scan
+* Varredura excessiva em segundo plano (Vitals): https://developer.android.com/topic/performance/vitals/bg-wifi
+* Limitação de scan (WiFiAnalyzer): https://github.com/VREMSoftwareDevelopment/WiFiAnalyzer/wiki/Android-Wi%E2%80%90Fi-scanning-throttling
+* Requisito de target API do Google Play: https://developer.android.com/google/play/requirements/target-sdk
