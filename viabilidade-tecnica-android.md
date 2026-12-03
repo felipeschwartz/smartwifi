@@ -276,6 +276,15 @@ Versão nova do app (telas novas, aviso de rede salva, lembrete de reinício) no
 * Bateria do S26 (informado pelo usuário, tela de consumo da Samsung): 0,3% em 02/12 e, em 03/12, o app não aparece na lista. Os três aparelhos ficam, portanto, em 0,3% ou menos por dia com o serviço rodando em segundo plano.
 * Falta: a conferência no roteador/mesh (a operadora controla o painel).
 
+### Senhas criptografadas (03/12/2026; ainda não testado no aparelho)
+
+* **Antes**: as senhas das duas redes ficavam em texto puro no arquivo de preferências do app. Além disso, o `backup_rules.xml` e o `data_extraction_rules.xml` eram os modelos padrão (tudo comentado) e o app tem `allowBackup="true"`, então, com o backup do Google ligado, esse arquivo, com as senhas em texto puro, podia ir para o backup na nuvem. Backups já feitos antes desta mudança não podem ser apagados pelo app.
+* **Agora**: as senhas são criptografadas com AES-256-GCM (IV aleatório a cada gravação; o nome do campo é autenticado junto) usando uma chave do **Android Keystore** (não exportável, sem exigir desbloqueio da tela, para o serviço em segundo plano poder ler). O arquivo das redes foi **excluído do backup** (nuvem e transferência entre aparelhos).
+* **Migração**: na primeira leitura, as senhas antigas em texto puro são criptografadas e o texto puro é apagado; se a migração falhar, o texto antigo continua funcionando e a migração é tentada de novo. Se a gravação não conseguir criptografar, nada é gravado em texto puro e a tela avisa.
+* **Se a chave se perder** (por exemplo, aparelho restaurado ou chave removida), as senhas não podem ser decifradas: a rede passa a contar como "não configurada" (`isComplete` agora também exige as duas senhas) e o app pede o cadastro de novo.
+* Testes na JVM (9, passando): ida e volta, texto com acentos e símbolos, IV diferente a cada cifragem, o texto cifrado não contém a senha, dado de outro campo recusado, chave diferente recusada, dado adulterado recusado, entradas inválidas não derrubam o app. A parte do Keystore, da migração e da integração com as telas só roda no aparelho e ainda não foi testada.
+* O que não muda: a senha aparece em memória enquanto o app a usa e na tela de redes (botão Mostrar). Quem tiver acesso ao celular desbloqueado e ao app aberto vê as senhas.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

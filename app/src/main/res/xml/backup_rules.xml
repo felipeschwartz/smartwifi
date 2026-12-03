@@ -1,13 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Regras de backup (Android 11 e anteriores). O arquivo com as redes e as senhas criptografadas
+   não vai para o backup: a chave que decifra as senhas fica só neste aparelho, então um backup
+   restaurado em outro celular não serviria para nada e só exporia dados.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="sharedpref" path="smartwifi_pair.xml"/>
 </full-backup-content>

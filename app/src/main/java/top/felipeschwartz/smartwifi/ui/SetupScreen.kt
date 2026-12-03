@@ -130,7 +130,9 @@ fun SetupScreen(
                 }
                 error = problem
                 if (problem == null) {
-                    store.save(p)
+                    val stored = store.save(p)
+                    if (!stored) error = "Não consegui proteger as senhas neste aparelho. Tente de novo."
+                    else {
                     AppLog.add("Redes salvas: ${p.ssid24} / ${p.ssid5}")
                     val result = applyInitialPreference(context)
                     savedMessage = "Redes salvas. " +
@@ -141,6 +143,7 @@ fun SetupScreen(
                             "Elas serão enviadas ao Android quando as permissões estiverem concedidas."
                         }
                     saveCount++
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth(),

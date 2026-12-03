@@ -94,7 +94,7 @@ Se algo estranho acontecer: abra o app, toque em **Avançado (painel técnico e 
 
 - O app **não tem permissão de internet**: nada sai do seu celular.
 - A localização é usada só para o Android deixar o app ler as redes Wi-Fi; o app não guarda a sua posição.
-- Nesta versão de teste, as **senhas das redes ficam guardadas no celular sem criptografia**. Instale apenas em celulares seus e de pessoas de confiança.
+- As **senhas das redes ficam guardadas no celular com criptografia** e fora do backup do Google. Mesmo assim, esta é uma versão de teste: instale apenas em celulares seus e de pessoas de confiança.
 
 ## Desinstalar
 

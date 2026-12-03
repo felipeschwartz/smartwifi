@@ -25,7 +25,7 @@ class SuggestionManager(context: Context) {
     /** Substitui todas as sugestões do app, deixando [prefer] com a prioridade mais alta. */
     fun apply(pair: NetworkPair, prefer: Band): SuggestionResult {
         if (!pair.isComplete) {
-            return SuggestionResult(false, "Preencha os nomes das duas redes (diferentes entre si).")
+            return SuggestionResult(false, "Preencha os nomes e as senhas das duas redes (nomes diferentes entre si).")
         }
         val suggestions = try {
             listOf(
