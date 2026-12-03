@@ -273,7 +273,8 @@ Versão nova do app (telas novas, aviso de rede salva, lembrete de reinício) no
 * Sem acesso ao roteador, o que dá para fazer é pedir à operadora que verifique o canal e a largura do 2,4 GHz e as interferências, levando os horários das quedas, e acompanhar se ela muda algo.
 * Bateria (informado pelo usuário, 03/12, tela de consumo da Samsung): nenhum impacto percebido. S23 Ultra: 0,3% do consumo em 02/12 e em 03/12 (o app rodando em segundo plano com a tela ligada por ~4 h por dia, sem uso manual). S21 FE: o app não aparece na lista de consumo nos dois dias. S26: ainda será conferido. Comparação: no primeiro dia de testes no S23 (01/12, com muito uso manual do app aberto) foram 1,3%.
 * **S21 FE (controle, versão nova; 02/12 15:26 a 03/12 15:15, 23 h 48 min)**: o aparelho ficou perto do roteador, no 5 GHz a -42 a -47 dBm. Depois da configuração inicial (às 15:28:15 o usuário esqueceu as redes salvas e às 15:28:18 o aparelho conectou no 5 GHz por uma sugestão do app, link de 1134 Mbps), o log não tem **nenhuma linha de rede, de queda ou de troca** em quase 24 h: conexão estável, sem desconexões, sem trocas de nó, sem `AVISO:` e sem nenhum encerramento do processo (uma única linha `PROCESSO:`, a do início). Só 6 sessões de tela ligada concluídas, somando uns 5 min de tela, ou seja, o aparelho quase não foi usado, o que torna o consumo de bateria dele (não aparece na lista) pouco informativo. Serve de controle: no 5 GHz, perto do roteador, não há quedas, o que reforça que as quedas do S23 e do S26 estão ligadas à rede de 2,4 GHz do nó da sala.
-* Falta: bateria do S26 e a conferência no roteador/mesh (a operadora controla o painel).
+* Bateria do S26 (informado pelo usuário, tela de consumo da Samsung): 0,3% em 02/12 e, em 03/12, o app não aparece na lista. Os três aparelhos ficam, portanto, em 0,3% ou menos por dia com o serviço rodando em segundo plano.
+* Falta: a conferência no roteador/mesh (a operadora controla o painel).
 
 ## Fontes
 
