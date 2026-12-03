@@ -117,6 +117,7 @@ fun AppRoot(modifier: Modifier = Modifier) {
         )
         Screen.ADVANCED -> MainScreen(
             onBack = { screen = Screen.HOME },
+            onOpenSetup = { screen = Screen.SETUP },
             modifier = modifier,
         )
     }

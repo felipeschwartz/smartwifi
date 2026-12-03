@@ -290,7 +290,7 @@ Versão nova do app (telas novas, aviso de rede salva, lembrete de reinício) no
 * Antes, a tela Redes carregava as senhas salvas nos campos e o botão "Mostrar" as revelava.
 * Agora, no primeiro uso a tela é um formulário (as senhas começam vazias, nunca carregadas do armazenamento). Com as redes já completas, a tela mostra só os nomes, a linha "Senha: salva e oculta" e, por rede, os botões **Mudar o nome da rede** e **Mudar a senha**, que abrem uma janela com um campo (o "Mostrar" da janela revela apenas o que foi digitado agora). A senha salva não é exibida em nenhum lugar desta tela.
 * Ao salvar uma mudança, o app valida (nomes diferentes, senha de 8 a 63 caracteres), grava com criptografia e reenvia as sugestões ao Android mantendo a banda preferida do momento (2,4 GHz se o celular está conectado nela, senão 5 GHz).
-* A tela Avançado ainda tem os campos de senha mascarados (sem botão Mostrar) herdados do protótipo; não foram alterados.
+* A tela Avançado deixou de ter campos de nome e senha das redes: mostra só os nomes, "Senhas: salvas e ocultas" e um botão que abre a tela Redes, onde é feita toda a edição. As ferramentas de teste do Avançado (priorizar, remover e listar sugestões) usam as redes já salvas, sem regravá-las.
 
 ## Fontes
 
