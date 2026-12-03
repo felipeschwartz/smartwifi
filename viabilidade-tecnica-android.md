@@ -244,6 +244,18 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * **Implementado em resposta (ainda não testado)**: (1) na tela intermediária do primeiro uso, um item com a explicação, o caminho (Configurações > Conexões > Wi-Fi > engrenagem > Esquecer), um botão que abre as configurações de Wi-Fi e uma confirmação; (2) detecção no serviço: depois de pedir uma troca, se em 30 s não chegar o evento de conexão por sugestão, o app registra `AVISO: ...` e mostra no painel o cartão "Atenção: rede salva no Android", com os botões "Abrir Wi-Fi" e "Já esqueci"; o aviso some quando um evento de sugestão chega.
 * **Se o teste mostrar interferência**: acrescentar ao primeiro uso um passo com instruções e um botão que abre as configurações de Wi-Fi para esquecer as redes, e um aviso no painel quando a detecção acima disparar.
 
+### Teste de rotina de 24 h 51 min no Galaxy S23 Ultra (02/12 13:43 a 03/12 14:34, versão anterior do app)
+
+Versão com serviço e log de rede, sem as telas novas nem o aviso de rede salva. Limiares ajustados pelo usuário neste aparelho: saída do 5 GHz abaixo de -85 dBm, volta a partir de -75 dBm (esperas de 6 s). Log de 428 linhas.
+
+* **O serviço não foi encerrado**: nenhuma linha `PROCESSO:` no período, nenhum erro. 84 sessões de tela ligada (255,9 min), 4 delas com menos de 6 s.
+* **4 trocas automáticas**: 22:20:11 saída do 5 GHz (-87 dBm), 05:43:32 volta (-60 dBm), 12:46:46 saída (-87 dBm), 12:56:17 volta (-61 dBm). Duas voltas e duas saídas, sem alternância entre as bandas.
+* **Tempo entre a decisão e a conexão por sugestão**: 4 s nas duas voltas; 34 s na primeira saída (a tela apagou 2 s depois da desconexão e a conexão veio 6 s depois da tela ligar de novo); 224 s na segunda saída (5 GHz a -87 dBm, usuário longe; só conectou no 2,4 GHz, a -45 dBm, depois de se aproximar do roteador).
+* **Chegada em casa**: às 11:01:44, com a tela apagada, o próprio Android conectou por uma sugestão do app direto no 5 GHz (-38 dBm), sem nenhuma decisão do app.
+* **Validação da internet depois de conectar**: mediana de 3 s (33 conexões), máximo de 44 s (2,4 GHz a -74 dBm, link de 6 Mbps).
+* **Reconexões repetidas à noite, a investigar**: 26 ciclos de "Wi-Fi desconectado, dados móveis, reconexão por sugestão" entre 23:00:12 e 00:22:33 (82 min), todos com a tela apagada, na rede 2,4 GHz a -69 a -74 dBm (link de 6 Mbps no começo, 78 Mbps depois). Intervalo entre desconexões: mínimo 47 s, mediana 128 s, máximo 604 s. Cada reconexão voltou em 2 a 10 s pela sugestão do app. Depois disso, 5 h 21 min sem nenhuma desconexão (00:22 a 05:43). O app não decidiu nada nesse período (tela apagada). Causa desconhecida: sinal marginal no 2,4 GHz, direcionamento da mesh, economia de energia do aparelho ou interferência. Comparar com os logs do S21 FE e do S26 da mesma noite separa "roteador/mesh" (se também caíram) de "aparelho ou posição" (se só o S23 caiu).
+* Os limiares do S23 (-85/-75) mostram que o ajuste por aparelho importa: com o 5 GHz a -87 dBm o link ainda era de 175 Mbps.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
