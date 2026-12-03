@@ -285,6 +285,13 @@ Versão nova do app (telas novas, aviso de rede salva, lembrete de reinício) no
 * Testes na JVM (9, passando): ida e volta, texto com acentos e símbolos, IV diferente a cada cifragem, o texto cifrado não contém a senha, dado de outro campo recusado, chave diferente recusada, dado adulterado recusado, entradas inválidas não derrubam o app. A parte do Keystore, da migração e da integração com as telas só roda no aparelho e ainda não foi testada.
 * O que não muda: a senha aparece em memória enquanto o app a usa e na tela de redes (botão Mostrar). Quem tiver acesso ao celular desbloqueado e ao app aberto vê as senhas.
 
+### Tela Redes: senhas ocultas e botões para mudar (03/12/2026, pedido do usuário; ainda não testado)
+
+* Antes, a tela Redes carregava as senhas salvas nos campos e o botão "Mostrar" as revelava.
+* Agora, no primeiro uso a tela é um formulário (as senhas começam vazias, nunca carregadas do armazenamento). Com as redes já completas, a tela mostra só os nomes, a linha "Senha: salva e oculta" e, por rede, os botões **Mudar o nome da rede** e **Mudar a senha**, que abrem uma janela com um campo (o "Mostrar" da janela revela apenas o que foi digitado agora). A senha salva não é exibida em nenhum lugar desta tela.
+* Ao salvar uma mudança, o app valida (nomes diferentes, senha de 8 a 63 caracteres), grava com criptografia e reenvia as sugestões ao Android mantendo a banda preferida do momento (2,4 GHz se o celular está conectado nela, senão 5 GHz).
+* A tela Avançado ainda tem os campos de senha mascarados (sem botão Mostrar) herdados do protótipo; não foram alterados.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

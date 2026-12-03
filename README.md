@@ -28,6 +28,7 @@ Os limiares e as esperas são ajustáveis na tela **Avançado**.
 ## Telas
 
 - **Primeiro uso:** permissões, cadastro das redes, ajustes finais (troca automática, bateria, redes salvas, "Wi-Fi inteligente").
+- **Redes:** depois de salvas, mostra só os nomes; as senhas não são mostradas de novo, e há botões para mudar o nome e a senha de cada rede.
 - **Painel:** um cartão para cada rede do par, com cor pelo sinal: verde (bom), amarelo (razoável), vermelho (ruim; no 5 GHz é quando o app passa para o 2,4 GHz). Mostra a rede conectada, o link, por onde a internet sai e a última troca.
 - **Avançado:** painel técnico, log, botões de teste manual e ajuste dos limiares.
 

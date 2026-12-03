@@ -17,6 +17,7 @@ import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.PairStore
 import top.felipeschwartz.smartwifi.wifi.SuggestionManager
+import top.felipeschwartz.smartwifi.wifi.WifiMonitor
 
 private enum class Screen { PERMISSIONS, SETUP, FINISH, HOME, AUTOMATION, ADVANCED }
 
@@ -30,6 +31,21 @@ internal fun applyInitialPreference(context: Context): String? {
     if (!pair.isComplete || !hasAllPermissions(context)) return null
     val result = SuggestionManager(context).apply(pair, Band.GHZ_5)
     AppLog.add("Preferência inicial pelo 5 GHz: ${result.message}")
+    return result.message
+}
+
+/**
+ * Reenvia as redes ao Android depois de uma mudança de nome ou de senha, mantendo a banda preferida
+ * do momento: 2,4 GHz se o celular está conectado nela, senão 5 GHz.
+ * Devolve a mensagem do Android, ou null se não pôde enviar.
+ */
+internal fun refreshSuggestions(context: Context): String? {
+    val pair = PairStore(context).load()
+    if (!pair.isComplete || !hasAllPermissions(context)) return null
+    val current = WifiMonitor(context).current()
+    val prefer = if (current != null && pair.bandOf(current.ssid) == Band.GHZ_24) Band.GHZ_24 else Band.GHZ_5
+    val result = SuggestionManager(context).apply(pair, prefer)
+    AppLog.add("Sugestões atualizadas (preferência ${prefer.label}): ${result.message}")
     return result.message
 }
 
