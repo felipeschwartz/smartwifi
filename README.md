@@ -18,7 +18,7 @@ O app usa isso assim:
 1. O usuário cadastra o par de redes (nomes **diferentes**, por exemplo `casa` e `casa5G`).
 2. Um **serviço em primeiro plano** acompanha o sinal **só com a tela ligada**.
 3. Uma regra decide quando trocar de banda (em `rules/Decider`, código Kotlin puro e testável):
-   - sai do 5 GHz quando o sinal fica abaixo de **-75 dBm** por 6 s;
+   - sai do 5 GHz quando o sinal fica abaixo de **-75 dBm** por 6 s, **desde que o 2,4 GHz do par apareça na varredura a -80 dBm ou mais** (senão fica no 5 GHz, para não ficar sem Wi-Fi);
    - volta ao 5 GHz quando o sinal visto em varredura chega a **-65 dBm** ou mais por 6 s;
    - respeita um intervalo mínimo de 60 s entre trocas (histerese, para não ficar alternando).
 4. Para trocar, o app reenvia as sugestões com a prioridade invertida. O Android reconecta na banda preferida em poucos segundos (há uma queda de 4 a 5 s).

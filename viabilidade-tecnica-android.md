@@ -305,6 +305,13 @@ Limiares do aparelho: saída do 5 GHz abaixo de -85 dBm e volta a partir de -75 
 * **Volta ao 5 GHz com sinal fraco**: a volta de 05/12 14:56 (5 GHz visto a -66 dBm) não foi para o 5 GHz: o Android reconectou no 2,4 GHz (-53 dBm); o app pediu de novo às 15:00 (5 GHz a -49 dBm) e deu certo. As outras 7 voltas foram feitas com o 5 GHz a -42 a -58 dBm e deram certo em 4 a 7 s. O limite de volta de -75 dBm deste aparelho é mais baixo do que o que o Android aceita; o padrão de -65 dBm evitaria essa tentativa.
 * **Saída do 5 GHz sem 2,4 GHz disponível**: nas saídas de 04/12 14:59 e 05/12 10:15 (5 GHz a -86 dBm, o que ainda funcionava), o celular ficou 20 min e 7 min sem Wi-Fi até o usuário chegar perto do roteador. O app não confere se o 2,4 GHz está visível antes de sair. Proposta: só sair se uma varredura recente mostrar o 2,4 GHz do par com sinal aceitável (por exemplo -80 dBm ou mais).
 
+### Só sair do 5 GHz se o 2,4 GHz estiver disponível (07/12/2026; ainda não testado no aparelho)
+
+* Motivo: no log de 3 dias do S23 Ultra, duas saídas do 5 GHz (5 GHz a -86 dBm, ainda funcionando) deixaram o celular 20 min e 7 min sem Wi-Fi, porque o 2,4 GHz do par não estava ao alcance.
+* Regra nova: ao completar a espera de saída, o decisor consulta o melhor sinal recente do 2,4 GHz do par na varredura (resultados de até 60 s). Se ele não apareceu, ou apareceu abaixo do mínimo (padrão -80 dBm, ajustável no Avançado), o app **fica no 5 GHz**, registra uma vez por episódio `AUTO: 5 GHz a ... dBm (limite ...), mas o 2,4 GHz não apareceu na varredura (mínimo -80): ficando no 5 GHz` e mantém a espera: se o 2,4 GHz aparecer depois, sai na hora. A volta ao 5 GHz não depende dessa conferência. A decisão de sair passa a registrar também o sinal do 2,4 GHz visto.
+* Testes na JVM: 18 do decisor (7 novos: 2,4 GHz ausente, fraco demais, aviso uma vez por episódio, saída imediata quando o 2,4 GHz aparece, exatamente no mínimo, mínimo personalizado, volta ao 5 GHz sem a conferência) e 9 da criptografia, todos passando. A integração com o serviço e a tela só roda no aparelho.
+* Limite conhecido: a conferência depende de uma varredura recente. Com a varredura limitada pelo Android ou sem resultado fresco do 2,4 GHz, o app fica no 5 GHz até aparecer um resultado.
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

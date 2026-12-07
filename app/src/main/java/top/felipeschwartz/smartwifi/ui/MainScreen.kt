@@ -89,6 +89,7 @@ fun MainScreen(
     val savedRules = remember { store.loadRules() }
     var leaveText by remember { mutableStateOf(savedRules.leave5Dbm.toString()) }
     var returnText by remember { mutableStateOf(savedRules.return5Dbm.toString()) }
+    var min24Text by remember { mutableStateOf(savedRules.min24ToLeaveDbm.toString()) }
     var holdLeaveText by remember { mutableStateOf((savedRules.holdLeaveMs / 1000).toString()) }
     var holdReturnText by remember { mutableStateOf((savedRules.holdReturnMs / 1000).toString()) }
 
@@ -96,6 +97,7 @@ fun MainScreen(
         store.saveRules(
             leave5Dbm = leaveText.trim().toIntOrNull() ?: -75,
             return5Dbm = returnText.trim().toIntOrNull() ?: -65,
+            min24ToLeaveDbm = min24Text.trim().toIntOrNull() ?: -80,
             holdLeaveS = (holdLeaveText.trim().toIntOrNull() ?: PairStore.DEFAULT_HOLD_LEAVE_S).coerceIn(0, 120),
             holdReturnS = (holdReturnText.trim().toIntOrNull() ?: PairStore.DEFAULT_HOLD_RETURN_S).coerceIn(0, 120),
         )
@@ -393,6 +395,11 @@ fun MainScreen(
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
+                    value = min24Text, onValueChange = { min24Text = it; saveRules() },
+                    label = { Text("Só sair do 5 GHz se o 2,4 GHz estiver a partir de (dBm)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
                     value = holdLeaveText, onValueChange = { holdLeaveText = it; saveRules() },
                     label = { Text("Espera para sair do 5 GHz fraco (segundos)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -406,7 +413,7 @@ fun MainScreen(
                     "As esperas contam a partir de quando a tela liga. Valores baixos decidem mais rápido, " +
                         "mas reagem a oscilações curtas do sinal. Mínimo de 60 s entre trocas; " +
                         "cada troca causa uma queda de 4 a 5 s. A volta ao 5 GHz ainda precisa de uma " +
-                        "varredura (3 a 5 s).",
+                        "varredura (3 a 5 s). O app só sai do 5 GHz se o 2,4 GHz aparecer na varredura com sinal a partir do mínimo acima; se não aparecer, fica no 5 GHz.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(

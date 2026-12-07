@@ -121,14 +121,16 @@ class PairStore(context: Context) {
         return5Dbm = prefs.getInt("return5", -65),
         holdLeaveMs = prefs.getInt("holdLeaveS", DEFAULT_HOLD_LEAVE_S) * 1000L,
         holdReturnMs = prefs.getInt("holdReturnS", DEFAULT_HOLD_RETURN_S) * 1000L,
+        min24ToLeaveDbm = prefs.getInt("min24", -80),
     )
 
-    fun saveRules(leave5Dbm: Int, return5Dbm: Int, holdLeaveS: Int, holdReturnS: Int) {
+    fun saveRules(leave5Dbm: Int, return5Dbm: Int, holdLeaveS: Int, holdReturnS: Int, min24ToLeaveDbm: Int) {
         prefs.edit()
             .putInt("leave5", leave5Dbm)
             .putInt("return5", return5Dbm)
             .putInt("holdLeaveS", holdLeaveS)
             .putInt("holdReturnS", holdReturnS)
+            .putInt("min24", min24ToLeaveDbm)
             .apply()
     }
 

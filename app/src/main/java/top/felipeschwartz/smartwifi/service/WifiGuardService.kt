@@ -257,8 +257,16 @@ class WifiGuardService : Service() {
             .filter { it.ssid == pair.ssid5 && it.ageMs < 60_000 }
             .maxOfOrNull { it.rssiDbm }
 
-        val outcome = decider.evaluate(Sample(nowMs, band, now?.rssiDbm, best5), rules)
-        if (outcome.decision != Decision.NONE) {
+        // Melhor sinal recente do 2,4 GHz do par: o decisor só tira o celular do 5 GHz se ele estiver
+        // disponível (senão o celular ficaria sem Wi-Fi).
+        val best24 = entries
+            .filter { it.ssid == pair.ssid24 && it.ageMs < 60_000 }
+            .maxOfOrNull { it.rssiDbm }
+
+        val outcome = decider.evaluate(Sample(nowMs, band, now?.rssiDbm, best5, best24), rules)
+        if (outcome.decision == Decision.STAY_5) {
+            AppLog.add("AUTO: ${outcome.reason}.")
+        } else if (outcome.decision != Decision.NONE) {
             val target = if (outcome.decision == Decision.GO_24) Band.GHZ_24 else Band.GHZ_5
             AppLog.add("AUTO: ${outcome.reason}")
             AppLog.add("AUTO: ${suggestions.apply(pair, target).message}")
