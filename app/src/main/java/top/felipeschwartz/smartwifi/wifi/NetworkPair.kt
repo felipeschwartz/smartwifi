@@ -176,6 +176,25 @@ class PairStore(context: Context) {
             prefs.edit().putBoolean("smartOff", value).apply()
         }
 
+    /** Ids das sugestões do analisador que o usuário dispensou. */
+    var ignoredSuggestions: Set<String>
+        get() = prefs.getStringSet("ignoredSuggestions", emptySet())?.toSet() ?: emptySet()
+        set(value) {
+            prefs.edit().putStringSet("ignoredSuggestions", value).apply()
+        }
+
+    /** Última sugestão aplicada, no formato "PARAM|de|para" (para o botão Desfazer). Vazio se não há. */
+    var lastApplied: String
+        get() = prefs.getString("lastApplied", "") ?: ""
+        set(value) {
+            prefs.edit().putString("lastApplied", value).apply()
+        }
+
+    /** Muda um só parâmetro da regra, mantendo os demais. */
+    fun updateRules(r: Rules) = saveRules(
+        r.leave5Dbm, r.return5Dbm, (r.holdLeaveMs / 1000).toInt(), (r.holdReturnMs / 1000).toInt(), r.min24ToLeaveDbm,
+    )
+
     /** Grava o par de redes. Devolve false se não conseguiu criptografar as senhas (nada é gravado em texto puro). */
     fun save(pair: NetworkPair): Boolean {
         val enc24: String

@@ -195,6 +195,9 @@ fun HomeScreen(
             )
         }
 
+        // --- Sugestões do analisador (só aparece se houver algo) ---
+        SuggestionsSection(store)
+
         // --- Estado da automação ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

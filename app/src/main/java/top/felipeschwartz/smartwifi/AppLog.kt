@@ -64,6 +64,19 @@ object AppLog {
         }
     }
 
+    /** Todas as linhas gravadas (arquivo anterior + atual), da mais antiga para a mais recente. */
+    @Synchronized
+    fun readAllLines(): List<String> {
+        val d = dir ?: return emptyList()
+        return try {
+            val old = File(d, OLD_NAME).takeIf { it.exists() }?.readLines().orEmpty()
+            val cur = File(d, LOG_NAME).takeIf { it.exists() }?.readLines().orEmpty()
+            old + cur
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     /** Apaga o log da tela e os arquivos. */
     @Synchronized
     fun clear() {

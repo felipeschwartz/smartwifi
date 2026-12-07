@@ -29,7 +29,7 @@ Os limiares e as esperas são ajustáveis na tela **Avançado**.
 
 - **Primeiro uso:** permissões, cadastro das redes, ajustes finais (troca automática, bateria, redes salvas, "Wi-Fi inteligente").
 - **Redes:** depois de salvas, mostra só os nomes; as senhas não são mostradas de novo, e há botões para mudar o nome e a senha de cada rede.
-- **Painel:** um cartão para cada rede do par, com cor pelo sinal: verde (bom), amarelo (razoável), vermelho (ruim; no 5 GHz é quando o app passa para o 2,4 GHz). Mostra a rede conectada, o link, por onde a internet sai e a última troca.
+- **Painel:** um cartão para cada rede do par, com cor pelo sinal: verde (bom), amarelo (razoável), vermelho (ruim; no 5 GHz é quando o app passa para o 2,4 GHz). Mostra a rede conectada, o link, por onde a internet sai e a última troca. Quando o app nota algo no próprio histórico (por exemplo, voltas ao 5 GHz que falham com sinal fraco), aparece um cartão **Sugestões** com Aplicar, Ignorar e Desfazer; nada muda sozinho.
 - **Avançado:** painel técnico, log, botões de teste manual e ajuste dos limiares.
 
 ## Requisitos
@@ -73,6 +73,7 @@ Os testes da regra de decisão (`DeciderTest`) são testes de unidade comuns e r
 ```
 app/src/main/java/top/felipeschwartz/smartwifi/
 ├── rules/     decisor da troca de banda (Kotlin puro, com testes)
+├── analysis/  analisador do log que gera as sugestões (Kotlin puro, com testes)
 ├── wifi/      leitura da rede, varredura e envio das sugestões
 ├── service/   serviço em primeiro plano e lembrete após reiniciar
 ├── ui/        telas (Jetpack Compose)

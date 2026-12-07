@@ -325,7 +325,9 @@ Nada desta seção foi implementado. São ideias discutidas, com o que se sabe e
 * Todo valor sugerido é validado e limitado antes de entrar (veja as faixas abaixo), venha ele de uma regra do app ou de uma IA.
 * A promessa atual de privacidade é "o app não tem permissão de internet". Qualquer caminho que a mude é uma decisão à parte.
 
-#### Etapa A: análise dentro do app, sem IA (primeira a fazer)
+#### Etapa A: análise dentro do app, sem IA (implementada)
+
+**Estado da implementação:** em vez de gravar eventos JSON novos, o analisador lê o próprio arquivo de log de texto (`analysis/LogParser.kt`, `Events.kt`, `Analyzer.kt`). Implementadas as regras 1 a 5 abaixo (a 6 ficou de fora: o log não registra o link a cada sinal fraco em quantidade suficiente) e a regra 3 sem separar por hora do dia ou nó, só detectando rajadas de quedas. Cartão "Sugestões" na tela inicial (`ui/SuggestionsSection.kt`) só aparece quando há algo; Aplicar/Ignorar/Desfazer; valores limitados às faixas de `RuleLimits`. Cobertura: 26 testes JVM em `AnalyzerTest`. A parte de tela (Compose) não foi compilada no ambiente de desenvolvimento: precisa de teste no Android Studio e no aparelho.
 
 Sem nova permissão, funciona offline e pode ser testada na JVM, inclusive com os logs reais dos três aparelhos como exemplos (depois de anonimizados).
 
