@@ -62,7 +62,8 @@ class WifiGuardService : Service() {
     // Conferência da troca pedida: sem o EVENTO de conexão por sugestão, o Android provavelmente
     // está usando uma rede salva com o mesmo nome (o app não pode esquecê-la).
     private var pendingTarget: Band? = null
-    private var pendingSinceMs = 0L
+    private var pendingSinceMs = 0L      // quando a troca foi pedida (para comparar com o EVENTO)
+    private var pendingCheckFromMs = 0L  // de quando contar a espera: reinicia a cada vez que a tela liga
     private var lastEventMs = 0L
 
     /**
@@ -218,6 +219,9 @@ class WifiGuardService : Service() {
         // A espera recomeça do zero: não vale contar o tempo em que a tela estava apagada.
         decider.reset()
         lastScanMs = 0L
+        // O Android costuma demorar para reconectar com a tela apagada: a espera da conferência
+        // da troca pedida só conta com a tela ligada.
+        if (pendingTarget != null) pendingCheckFromMs = SystemClock.elapsedRealtime()
         AppLog.add("AUTO: ativo ($reason).")
         handler.post(tickRunnable)
     }
@@ -261,6 +265,7 @@ class WifiGuardService : Service() {
             decider.onSwitched(nowMs)
             pendingTarget = target
             pendingSinceMs = nowMs
+            pendingCheckFromMs = nowMs
             val hora = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
             store.lastSwitch =
                 if (target == Band.GHZ_24) "passou para o 2,4 GHz às $hora"
@@ -268,17 +273,19 @@ class WifiGuardService : Service() {
         }
 
         // A troca pedida foi feita por uma sugestão do app? (o EVENTO chega em poucos segundos)
+        // Só se conclui algo quando o celular está conectado a uma rede do par: sem Wi-Fi (fora
+        // de alcance, sinal fraco ou tela apagada) não dá para saber, e continua esperando.
         val pending = pendingTarget
         if (pending != null) {
             if (lastEventMs >= pendingSinceMs) {
                 pendingTarget = null
-            } else if (nowMs - pendingSinceMs >= CHECK_AFTER_MS) {
+            } else if (band != null && nowMs - pendingCheckFromMs >= CHECK_AFTER_MS) {
                 pendingTarget = null
                 store.savedNetworkSuspected = true
                 AppLog.add(
                     "AVISO: pedi a troca para ${pending.label} há ${(nowMs - pendingSinceMs) / 1000} s e o " +
-                        "Android não conectou por uma sugestão do app. Provável rede salva com o mesmo nome: " +
-                        "esqueça-a nas configurações do Wi-Fi."
+                        "celular está conectado a ${now?.ssid}, mas o Android não usou uma sugestão do app. " +
+                        "Provável rede salva com o mesmo nome: esqueça-a nas configurações do Wi-Fi."
                 )
             }
         }

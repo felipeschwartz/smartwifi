@@ -292,6 +292,19 @@ Versão nova do app (telas novas, aviso de rede salva, lembrete de reinício) no
 * Ao salvar uma mudança, o app valida (nomes diferentes, senha de 8 a 63 caracteres), grava com criptografia e reenvia as sugestões ao Android mantendo a banda preferida do momento (2,4 GHz se o celular está conectado nela, senão 5 GHz).
 * A tela Avançado deixou de ter campos de nome e senha das redes: mostra só os nomes, "Senhas: salvas e ocultas" e um botão que abre a tela Redes, onde é feita toda a edição. As ferramentas de teste do Avançado (priorizar, remover e listar sugestões) usam as redes já salvas, sem regravá-las.
 
+### Teste de 3 dias e 14 h no Galaxy S23 Ultra, versão com detecção de rede salva (03/12 18:01 a 07/12 08:23)
+
+Limiares do aparelho: saída do 5 GHz abaixo de -85 dBm e volta a partir de -75 dBm (esperas de 6 s). Log de 955 linhas, 257 sessões de tela ligada (14,1 h no total, 36 com menos de 6 s). Sem erros.
+
+* **Uma única linha `PROCESSO:`** (04/12 23:19:36, 35 min depois de a tela apagar): o Android encerrou o processo e o serviço voltou sozinho (`START_STICKY`), como no S26. Um encerramento em 86 h.
+* **12 trocas automáticas** (4 saídas do 5 GHz, 8 voltas): 9 conectaram por sugestão em até 6 s; as outras 3 (1220 s, 439 s e 52 s) coincidem com o usuário estar longe ou sem alcance e só reconectar ao se aproximar do roteador (reconexão a -28, -34 e -49 dBm).
+* **Todas as 3 linhas `AVISO:` de rede salva foram alarmes falsos**: nos três casos o Android acabou conectando por uma sugestão do app ("as sugestões voltaram a ser usadas"). A detecção contava os 30 s em tempo corrido, mesmo com a tela apagada e sem Wi-Fi. Corrigido: só conclui algo quando o celular está conectado a uma rede do par, e a espera conta só com a tela ligada.
+* **Quedas espontâneas** (28 de 40; as outras 12 foram causadas pela própria decisão do app): 16 no 2,4 GHz do nó da sala (A), 4 no 2,4 GHz do Huawei (H), 5 no 5 GHz do nó A, 3 no 5 GHz do H. Concentradas em rajadas no fim da noite: 03/12 22:42 a 23:58 (15 quedas no 2,4 GHz) e 06/12 21:48 a 22:24 (6 quedas); as demais são isoladas, no 5 GHz com sinal bom, e coincidem com o usuário sair de casa (depois, 77 e 85 min sem Wi-Fi). Com o log de 02/12 (S23 e S26), as rajadas no 2,4 GHz já aparecem em 3 noites diferentes, entre 21:48 e 00:22; nas noites de 04/12 e 05/12 não houve rajada.
+* **Tempo por estado do Wi-Fi** (82,5 h): 5 GHz 56%, 2,4 GHz 38%, sem Wi-Fi 5% (4,4 h, quase tudo com o usuário fora de casa).
+* **Internet sem validação por mais de 30 s**: 4 vezes, todas dentro da rajada de 03/12 (116 s, 31 s, 35 s e 48 s).
+* **Volta ao 5 GHz com sinal fraco**: a volta de 05/12 14:56 (5 GHz visto a -66 dBm) não foi para o 5 GHz: o Android reconectou no 2,4 GHz (-53 dBm); o app pediu de novo às 15:00 (5 GHz a -49 dBm) e deu certo. As outras 7 voltas foram feitas com o 5 GHz a -42 a -58 dBm e deram certo em 4 a 7 s. O limite de volta de -75 dBm deste aparelho é mais baixo do que o que o Android aceita; o padrão de -65 dBm evitaria essa tentativa.
+* **Saída do 5 GHz sem 2,4 GHz disponível**: nas saídas de 04/12 14:59 e 05/12 10:15 (5 GHz a -86 dBm, o que ainda funcionava), o celular ficou 20 min e 7 min sem Wi-Fi até o usuário chegar perto do roteador. O app não confere se o 2,4 GHz está visível antes de sair. Proposta: só sair se uma varredura recente mostrar o 2,4 GHz do par com sinal aceitável (por exemplo -80 dBm ou mais).
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
