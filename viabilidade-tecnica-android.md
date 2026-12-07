@@ -312,6 +312,113 @@ Limiares do aparelho: saída do 5 GHz abaixo de -85 dBm e volta a partir de -75 
 * Testes na JVM: 18 do decisor (7 novos: 2,4 GHz ausente, fraco demais, aviso uma vez por episódio, saída imediata quando o 2,4 GHz aparece, exatamente no mínimo, mínimo personalizado, volta ao 5 GHz sem a conferência) e 9 da criptografia, todos passando. A integração com o serviço e a tela só roda no aparelho.
 * Limite conhecido: a conferência depende de uma varredura recente. Com a varredura limitada pelo Android ou sem resultado fresco do 2,4 GHz, o app fica no 5 GHz até aparecer um resultado.
 
+## Ideias futuras
+
+Nada desta seção foi implementado. São ideias discutidas, com o que se sabe e o que falta decidir. Foram pensadas para uma eventual publicação na Play Store, mas as duas primeiras valem também para uso pessoal.
+
+### 1. IA para avaliar o desempenho e sugerir parâmetros
+
+**Objetivo:** olhar o comportamento do app ao longo dos dias (trocas, quedas, sinal, tempo de reconexão) e sugerir ajustes dos limites ao usuário, com explicação. É o que foi feito à mão nas análises dos logs deste documento: por exemplo, perceber que a volta ao 5 GHz a -66 dBm falha e a -58 dBm dá certo, ou que duas saídas deixaram o celular sem Wi-Fi.
+
+**Princípios**
+* Nada é aplicado sozinho: o usuário vê "antes e depois" e confirma.
+* Todo valor sugerido é validado e limitado antes de entrar (veja as faixas abaixo), venha ele de uma regra do app ou de uma IA.
+* A promessa atual de privacidade é "o app não tem permissão de internet". Qualquer caminho que a mude é uma decisão à parte.
+
+#### Etapa A: análise dentro do app, sem IA (primeira a fazer)
+
+Sem nova permissão, funciona offline e pode ser testada na JVM, inclusive com os logs reais dos três aparelhos como exemplos (depois de anonimizados).
+
+* **Eventos estruturados** gravados junto com o log de texto (uma linha de JSON por evento), por exemplo:
+  * `decisao`: hora, tipo (saída ou volta), sinal do 5 GHz, sinal do 2,4 GHz visto, link, há quantos segundos a tela estava ligada.
+  * `conexao`: hora, banda, nó (rótulo local, sem endereço), sinal, link, em quantos segundos a internet foi validada.
+  * `queda`: hora, banda, nó, sinal, causa (decisão do app ou espontânea).
+  * `servico`: hora e motivo do início (usuário, reinício automático do Android, depois do boot).
+* **Regras do analisador**, todas já observadas nos logs:
+  1. *Volta que falha por sinal fraco:* se as voltas tentadas abaixo de certo sinal do 5 GHz quase sempre falham, sugerir subir o limite de volta (observado: -66 dBm falhou; de -42 a -58 dBm deu certo).
+  2. *Saída que deixa sem Wi-Fi:* se saídas do 5 GHz foram seguidas de muito tempo sem Wi-Fi, sugerir ativar ou subir o mínimo do 2,4 GHz (a regra do mínimo já existe).
+  3. *Rajadas de quedas por hora do dia e por nó:* mostrar "o 2,4 GHz do nó X cai entre 21h e 00h" e sugerir falar com a operadora (observado: 48 de 50 quedas no 2,4 GHz do nó da sala).
+  4. *Internet indo para os dados móveis sem queda do Wi-Fi:* lembrar de desativar o "Wi-Fi inteligente" da Samsung.
+  5. *Serviço encerrado várias vezes:* lembrar de conferir a isenção da bateria.
+  6. *5 GHz com link ainda alto em sinal fraco:* sugerir limite de saída mais baixo, por aparelho (observado: no S23 Ultra, a -87 dBm o link era de 175 Mbps; o limite de -85 dBm foi ajustado à mão).
+* **Tela:** um cartão "Sugestões", cada uma com o motivo em uma frase, os valores "antes → depois" e os botões Aplicar e Ignorar; o valor anterior fica guardado para desfazer.
+* **Limite:** só encontra o que foi programado para procurar. Com poucos eventos por dia, a estatística é simples e há risco de tirar conclusões de poucas amostras, então cada regra precisa de um número mínimo de eventos.
+
+#### Etapa B: relatório para o usuário levar à IA que ele já usa
+
+Fecha o ciclo com IA sem mudar a privacidade do app e sem custo para o desenvolvedor: o app **gera o relatório**, o usuário o **compartilha pelo menu do Android** para o aplicativo de IA que ele já tem (com a conta e o plano dele), e **cola de volta** uma resposta num formato fixo, que o app valida.
+
+* **Relatório (texto simples), resumido e anonimizado**, sem senhas, nomes de rede nem endereços dos roteadores (os nós viram "nó 1" e "nó 2", mapeados só no aparelho). Exemplo do formato:
+
+```
+SMARTWIFI-RELATORIO v1
+periodo: 7 dias | android: 15
+parametros: saida5=-75 volta5=-65 espera_saida_s=6 espera_volta_s=6 min24=-80 intervalo_s=60
+tempo_por_estado: 5GHz=56% 2,4GHz=38% sem_wifi=5%
+trocas: total=12 saidas=4 voltas=8
+voltas_por_sinal_5GHz: [-50,-41]=5/5 ok | [-60,-51]=4/4 ok | [-70,-61]=0/1 ok
+saidas: 4 | com mais de 5 min sem Wi-Fi depois: 2
+conexao_apos_decisao_s: mediana=5 p90=439 max=1220
+quedas_espontaneas: 28 | 2,4GHz_no1=16 2,4GHz_no2=4 5GHz_no1=5 5GHz_no2=3
+quedas_por_hora_2,4GHz: 21h=2 22h=8 23h=12
+link_mediano_Mbps: 5GHz=648 2,4GHz=78
+internet_para_moveis_sem_queda: 1
+encerramentos_do_servico: 1
+```
+
+* **Instrução que o app coloca antes do relatório:** pede análise em português, no máximo dois parâmetros alterados por vez, o motivo e o risco de cada um, e **um único bloco final neste formato**:
+
+```
+SMARTWIFI-SUGESTAO v1
+volta5=-65
+min24=-80
+```
+
+* **Validação ao colar de volta** (qualquer coisa fora disso é ignorada ou recusada, e o usuário vê o "antes → depois" antes de confirmar):
+
+| Parâmetro | Faixa aceita |
+|---|---|
+| `saida5` (sair do 5 GHz abaixo de) | -90 a -60 dBm |
+| `volta5` (voltar ao 5 GHz a partir de) | -75 a -50 dBm, e pelo menos 5 dBm acima de `saida5` |
+| `espera_saida_s`, `espera_volta_s` | 0 a 60 s |
+| `min24` (mínimo do 2,4 GHz para sair) | -90 a -65 dBm |
+| `intervalo_s` (entre trocas) | 30 a 600 s |
+
+* **O que o usuário precisa fazer:** compartilhar, esperar a resposta, copiar o bloco e colar no app. Funciona com qualquer aplicativo de IA que aceite texto compartilhado.
+* **Cuidado com privacidade:** mesmo anonimizado, horários e padrões de uso dizem algo sobre a rotina da casa. O app deve mostrar o relatório completo antes de compartilhar e só compartilhar quando o usuário tocar no botão.
+
+### 2. Alternativas avaliadas e deixadas para depois
+
+| Alternativa | Por que ficou para depois |
+|---|---|
+| **App chama uma IA na nuvem com a chave de API do próprio usuário** | Exige a permissão de internet e guardar a chave (dá para reaproveitar a criptografia das senhas). Chave de API é um produto à parte, com cobrança própria: a assinatura de um chat de IA, em geral, não dá acesso a ela. Difícil para o usuário comum. |
+| **App chama uma IA na nuvem por um servidor do desenvolvedor** | Custo, manutenção e responsabilidade sobre dados dos usuários; a chave do desenvolvedor nunca pode ficar dentro do APK. Só faria sentido se o app crescesse. |
+| **Modelo de linguagem dentro do celular** | A disponibilidade para apps de terceiros varia por aparelho e fabricante e não foi verificada; o S21 FE e o S20 FE provavelmente ficariam de fora. |
+| **App como "plug-in" de um chat de IA** | Existem protocolos para chats de IA usarem ferramentas externas, mas não se conhece um caminho prático para um app Android comum virar ferramenta de um chat hoje. |
+| **Entrar com a conta do chat de IA do usuário** | Não se conhece mecanismo geral em que um app de terceiros use a cota de uma assinatura de chat. A confirmar com cada fornecedor. |
+
+### 3. Considerações para a Play Store (a confirmar na política atual)
+
+* Enviar dados a um serviço de IA precisa constar no formulário de segurança de dados e na política de privacidade, com consentimento explícito. Pelo que se sabe, apps com IA generativa também têm exigências próprias (por exemplo, um meio de denunciar conteúdo inadequado). Na Etapa B o app não envia nada: quem compartilha é o usuário.
+* **O maior obstáculo para a loja não é a IA, e sim as permissões que o app já usa:** o serviço em primeiro plano do tipo localização e, principalmente, o pedido de isenção da otimização de bateria, que a loja restringe a poucos tipos de app. Precisa ser verificado antes de qualquer investimento em publicação.
+* Também será preciso: política de privacidade, o alvo de API exigido pela loja na data, e a revisão do uso de localização.
+
+### 4. Outras ideias ainda não avaliadas
+
+* **Calibração assistida por aparelho:** limites diferentes para cada celular (o S23 Ultra tolera o 5 GHz a -85 dBm; o S26 teve link de 40 Mbps a -82 dBm), aprendidos com o uso.
+* **Regra que considera a estabilidade do 2,4 GHz:** evitar passar para ele quando ele está caindo muito (hoje só se confere se ele aparece na varredura).
+* **Fixar a sugestão do 2,4 GHz a um nó (`setBssid`)** para evitar a alternância entre dois nós de sinal parecido (observada no S26 entre 17:20 e 17:48). Hipótese; pode impedir o uso do outro nó.
+* **Medir a qualidade real** (latência, velocidade) em vez de só sinal e link. Exigiria a permissão de internet, que muda a promessa de privacidade.
+* **Mais de um par de redes** (por exemplo, casa e trabalho).
+* **Cartão de estabilidade no painel:** quedas das últimas 24 horas por banda.
+
+### 5. O que decidir antes de começar
+
+1. A Etapa A vale por si só e pode começar já? (Sugestão: sim.)
+2. A Etapa B é suficiente para a primeira versão com IA, ou há interesse real em chamar uma IA de dentro do app?
+3. Manter a promessa "o app não tem permissão de internet" é importante para o produto?
+4. Há intenção real de publicar na Play Store, a ponto de verificar antes as restrições de permissões?
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest
