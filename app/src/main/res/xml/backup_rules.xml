@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
    Regras de backup (Android 11 e anteriores). O arquivo com as redes e as senhas criptografadas
-   não vai para o backup: a chave que decifra as senhas fica só neste aparelho, então um backup
+   não vai para o backup (nem o log, que traz nomes e endereços das redes): a chave que decifra as senhas fica só neste aparelho, então um backup
    restaurado em outro celular não serviria para nada e só exporia dados.
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="smartwifi_pair.xml"/>
+    <exclude domain="file" path="smartwifi.log"/>
+    <exclude domain="file" path="smartwifi.log.1"/>
+    <exclude domain="file" path="smartwifi-log-completo.txt"/>
 </full-backup-content>

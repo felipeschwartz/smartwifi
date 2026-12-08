@@ -45,7 +45,7 @@ Os limiares e as esperas são ajustáveis na tela **Avançado**.
 - A troca só acontece com a **tela ligada**.
 - Depois de **reiniciar o celular**, o serviço não volta sozinho: o app mostra uma notificação pedindo para abri-lo.
 - As **senhas das redes** ficam **criptografadas** no aparelho (AES-256-GCM, com uma chave do Android Keystore que não sai dele) e **fora do backup**. Os nomes das redes ficam em texto.
-- O build de lançamento (`release`, com otimização) ainda não foi testado; os testes foram feitos com o build de depuração.
+- O build de lançamento (`release`, assinado, sem a otimização do R8) foi testado em um aparelho com o fluxo completo. A primeira versão, com o R8 ligado, fechava ao abrir, e por isso ele ficou desligado.
 
 ## Privacidade
 

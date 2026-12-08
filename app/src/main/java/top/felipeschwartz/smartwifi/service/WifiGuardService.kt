@@ -25,6 +25,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import top.felipeschwartz.smartwifi.R
 import top.felipeschwartz.smartwifi.AppLog
 import top.felipeschwartz.smartwifi.MainActivity
 import top.felipeschwartz.smartwifi.rules.Decider
@@ -345,7 +346,7 @@ class WifiGuardService : Service() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_wifi)
             .setContentTitle("Smart Wifi ativo")
             .setContentText(text)
             .setOngoing(true)

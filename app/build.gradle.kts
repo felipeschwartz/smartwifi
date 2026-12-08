@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -13,17 +15,35 @@ android {
         applicationId = "top.felipeschwartz.smartwifi"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Assinatura de release: lê a chave de keystore.properties (na raiz do projeto, fora do Git).
+    // Sem esse arquivo o build de release sai sem assinatura e o Android Studio/Gradle continua funcionando.
+    val keystoreFile = rootProject.file("keystore.properties")
+    val keystoreProps = Properties()
+    if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(it) }
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("release")
+            // Sem o R8: com ele o app fechava ao abrir (IllegalAccessError em kotlin.collections, na
+            // inicialização do androidx.startup). Para um app de uso familiar, o APK um pouco maior compensa.
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
