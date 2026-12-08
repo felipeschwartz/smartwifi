@@ -4,8 +4,10 @@ import android.content.Context
 import android.os.Build
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSuggestion
+import top.felipeschwartz.smartwifi.analysis.Msg
 
-data class SuggestionResult(val ok: Boolean, val message: String)
+/** [message] é o texto em português que vai para o log; [msg] é o texto para a tela (idioma do app). */
+data class SuggestionResult(val ok: Boolean, val message: String, val msg: Msg)
 
 /**
  * Envia ao sistema as redes do par como sugestões, com prioridades.
@@ -25,7 +27,9 @@ class SuggestionManager(context: Context) {
     /** Substitui todas as sugestões do app, deixando [prefer] com a prioridade mais alta. */
     fun apply(pair: NetworkPair, prefer: Band): SuggestionResult {
         if (!pair.isComplete) {
-            return SuggestionResult(false, "Preencha os nomes e as senhas das duas redes (nomes diferentes entre si).")
+            return SuggestionResult(
+                false, "Preencha os nomes e as senhas das duas redes (nomes diferentes entre si).", Msg("sres_fill"),
+            )
         }
         val suggestions = try {
             listOf(
@@ -33,7 +37,11 @@ class SuggestionManager(context: Context) {
                 build(pair.ssid5, pair.pass5, if (prefer == Band.GHZ_5) HIGH else LOW),
             )
         } catch (e: IllegalArgumentException) {
-            return SuggestionResult(false, "Dados inválidos (senha WPA2 deve ter de 8 a 63 caracteres): ${e.message}")
+            return SuggestionResult(
+                false,
+                "Dados inválidos (senha WPA2 deve ter de 8 a 63 caracteres): ${e.message}",
+                Msg("sres_invalid", e.message ?: ""),
+            )
         }
 
         // Para mudar a prioridade, remove tudo do app e envia de novo.
@@ -43,6 +51,7 @@ class SuggestionManager(context: Context) {
         return SuggestionResult(
             ok = status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS,
             message = describe(status),
+            msg = describeMsg(status),
         )
     }
 
@@ -51,6 +60,7 @@ class SuggestionManager(context: Context) {
         return SuggestionResult(
             ok = status == WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS,
             message = describe(status),
+            msg = describeMsg(status),
         )
     }
 
@@ -77,6 +87,18 @@ class SuggestionManager(context: Context) {
             .setIsAppInteractionRequired(true)
         if (pass.isNotEmpty()) builder.setWpa2Passphrase(pass)
         return builder.build()
+    }
+
+    private fun describeMsg(status: Int): Msg = when (status) {
+        WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS -> Msg("sres_success")
+        WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_APP_DISALLOWED -> Msg("sres_disallowed")
+        WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_DUPLICATE -> Msg("sres_duplicate")
+        WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_EXCEEDS_MAX_PER_APP -> Msg("sres_exceeds")
+        WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_NOT_ALLOWED -> Msg("sres_not_allowed")
+        WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_ADD_INVALID -> Msg("sres_add_invalid")
+        WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_REMOVE_INVALID -> Msg("sres_remove_invalid")
+        WifiManager.STATUS_NETWORK_SUGGESTIONS_ERROR_INTERNAL -> Msg("sres_internal")
+        else -> Msg("sres_unknown", status)
     }
 
     private fun describe(status: Int): String = when (status) {

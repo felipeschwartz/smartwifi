@@ -25,14 +25,14 @@ private enum class Screen { LANGUAGE_FIRST, PERMISSIONS, SETUP, FINISH, HOME, AU
 /**
  * Envia as duas redes ao Android com preferência pelo 5 GHz (o ponto de partida do app).
  * Só faz algo se as redes estiverem cadastradas e as permissões concedidas.
- * Devolve a mensagem do Android, ou null se não pôde enviar.
+ * Devolve a mensagem do Android (no idioma do app), ou null se não pôde enviar.
  */
 internal fun applyInitialPreference(context: Context): String? {
     val pair = PairStore(context).load()
     if (!pair.isComplete || !hasAllPermissions(context)) return null
     val result = SuggestionManager(context).apply(pair, Band.GHZ_5)
     AppLog.add("Preferência inicial pelo 5 GHz: ${result.message}")
-    return result.message
+    return result.msg.resolve(context)
 }
 
 /**
@@ -47,7 +47,7 @@ internal fun refreshSuggestions(context: Context): String? {
     val prefer = if (current != null && pair.bandOf(current.ssid) == Band.GHZ_24) Band.GHZ_24 else Band.GHZ_5
     val result = SuggestionManager(context).apply(pair, prefer)
     AppLog.add("Sugestões atualizadas (preferência ${prefer.label}): ${result.message}")
-    return result.message
+    return result.msg.resolve(context)
 }
 
 /** Raiz do app: escolhe a tela e religa o serviço se a automação ficou ligada. */

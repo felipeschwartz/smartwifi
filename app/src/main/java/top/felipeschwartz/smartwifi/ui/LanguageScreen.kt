@@ -33,6 +33,14 @@ internal fun Context.findActivity(): Activity? {
     return null
 }
 
+/** Nome do idioma no botão. "Automático" é bilíngue na primeira tela, quando nenhum idioma foi escolhido. */
+@Composable
+private fun languageLabel(language: AppLanguage, firstTime: Boolean): String = when {
+    language != AppLanguage.AUTO -> language.nativeName
+    firstTime -> "Automatic / Automático"
+    else -> stringResource(R.string.language_auto)
+}
+
 /**
  * Escolha do idioma. No primeiro uso ([firstTime]) nenhum idioma foi escolhido ainda, então o texto
  * aparece nos dois idiomas. Depois, a tela abre pelo painel e usa o idioma atual, com um botão Voltar.
@@ -85,15 +93,15 @@ fun LanguageScreen(
             val selected = language == current
             if (selected && !firstTime) {
                 Button(onClick = { choose(language) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("✓ ${language.nativeName}")
+                    Text("✓ " + languageLabel(language, firstTime))
                 }
             } else if (firstTime) {
                 Button(onClick = { choose(language) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(language.nativeName)
+                    Text(languageLabel(language, firstTime))
                 }
             } else {
                 OutlinedButton(onClick = { choose(language) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(language.nativeName)
+                    Text(languageLabel(language, firstTime))
                 }
             }
         }

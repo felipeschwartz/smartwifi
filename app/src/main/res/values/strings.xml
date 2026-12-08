@@ -135,7 +135,6 @@
     <string name="setup_cancel">Cancel</string>
     <string name="setup_field_name">Network name</string>
     <string name="setup_field_pass">Password</string>
-    <string name="setup_band_24_short">2.4 GHz</string>
 
     <!-- Suggestions -->
     <string name="sug_title">Suggestions</string>
@@ -229,4 +228,32 @@
     <string name="adv_share_log">Share log</string>
     <string name="adv_clear_log">Clear log</string>
     <string name="adv_log_empty">Empty.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel">Smart Wifi</string>
+    <string name="notif_title">Smart Wifi active</string>
+    <string name="notif_starting">Starting...</string>
+    <string name="notif_standby">Screen off: on standby</string>
+    <string name="notif_setup">Set up the network pair in the app</string>
+    <string name="notif_no_wifi">No Wi-Fi</string>
+    <string name="notif_status">%1$s · %2$s · %3$d dBm</string>
+    <string name="reminder_channel">Smart Wifi reminders</string>
+    <string name="reminder_title">Smart Wifi stopped</string>
+    <string name="reminder_text">The phone restarted. Tap to open the app and re-enable automatic network switching.</string>
+
+    <!-- Android results -->
+    <string name="sres_fill">Fill in the names and passwords of both networks (with different names).</string>
+    <string name="sres_invalid">Invalid data (WPA2 password must be 8 to 63 characters): %1$s</string>
+    <string name="sres_success">Suggestions sent to the system.</string>
+    <string name="sres_disallowed">The user did not allow the app to suggest networks (or revoked it).</string>
+    <string name="sres_duplicate">Duplicate suggestion (an identical one already exists).</string>
+    <string name="sres_exceeds">Exceeded the limit of suggestions per app.</string>
+    <string name="sres_not_allowed">The system does not allow adding suggestions right now.</string>
+    <string name="sres_add_invalid">Suggestion invalid according to the system.</string>
+    <string name="sres_remove_invalid">Invalid removal.</string>
+    <string name="sres_internal">Internal system Wi-Fi error.</string>
+    <string name="sres_unknown">Unknown return code: %1$d</string>
+
+    <!-- Language -->
+    <string name="language_auto">Automatic (device language)</string>
 </resources>

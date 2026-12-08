@@ -135,7 +135,6 @@
     <string name="setup_cancel">Cancelar</string>
     <string name="setup_field_name">Nome da rede</string>
     <string name="setup_field_pass">Senha</string>
-    <string name="setup_band_24_short">2,4 GHz</string>
 
     <!-- Suggestions -->
     <string name="sug_title">Sugestões</string>
@@ -229,4 +228,32 @@
     <string name="adv_share_log">Compartilhar log</string>
     <string name="adv_clear_log">Limpar log</string>
     <string name="adv_log_empty">Vazio.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel">Smart Wifi</string>
+    <string name="notif_title">Smart Wifi ativo</string>
+    <string name="notif_starting">Iniciando...</string>
+    <string name="notif_standby">Tela apagada: em espera</string>
+    <string name="notif_setup">Cadastre o par de redes no app</string>
+    <string name="notif_no_wifi">Sem Wi-Fi</string>
+    <string name="notif_status">%1$s · %2$s · %3$d dBm</string>
+    <string name="reminder_channel">Lembretes do Smart Wifi</string>
+    <string name="reminder_title">Smart Wifi parado</string>
+    <string name="reminder_text">O celular reiniciou. Toque para abrir o app e reativar a troca automática de rede.</string>
+
+    <!-- Android results -->
+    <string name="sres_fill">Preencha os nomes e as senhas das duas redes (nomes diferentes entre si).</string>
+    <string name="sres_invalid">Dados inválidos (senha WPA2 deve ter de 8 a 63 caracteres): %1$s</string>
+    <string name="sres_success">Sugestões enviadas ao sistema.</string>
+    <string name="sres_disallowed">O usuário não autorizou o app a sugerir redes (ou revogou).</string>
+    <string name="sres_duplicate">Sugestão duplicada (já existe uma igual).</string>
+    <string name="sres_exceeds">Excedeu o limite de sugestões por app.</string>
+    <string name="sres_not_allowed">O sistema não permite adicionar sugestões agora.</string>
+    <string name="sres_add_invalid">Sugestão inválida segundo o sistema.</string>
+    <string name="sres_remove_invalid">Remoção inválida.</string>
+    <string name="sres_internal">Erro interno do Wi-Fi do sistema.</string>
+    <string name="sres_unknown">Código de retorno desconhecido: %1$d</string>
+
+    <!-- Language -->
+    <string name="language_auto">Automático (idioma do aparelho)</string>
 </resources>

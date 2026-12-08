@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import top.felipeschwartz.smartwifi.R
+import top.felipeschwartz.smartwifi.ui.localized
 import top.felipeschwartz.smartwifi.AppLog
 import top.felipeschwartz.smartwifi.MainActivity
 import top.felipeschwartz.smartwifi.rules.Decider
@@ -166,7 +167,7 @@ class WifiGuardService : Service() {
         try {
             startForeground(
                 NOTIF_ID,
-                buildNotification("Iniciando..."),
+                buildNotification(getString(R.string.notif_starting)),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
             )
         } catch (e: Exception) {
@@ -198,7 +199,7 @@ class WifiGuardService : Service() {
         AppLog.add("AUTO: serviço iniciado.")
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (pm.isInteractive) startLoop("serviço iniciado com a tela ligada")
-        else updateNotification("Tela apagada: em espera")
+        else updateNotification(getString(R.string.notif_standby))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
@@ -239,13 +240,13 @@ class WifiGuardService : Service() {
         looping = false
         handler.removeCallbacks(tickRunnable)
         AppLog.add("AUTO: em espera ($reason).")
-        updateNotification("Tela apagada: em espera", force = true)
+        updateNotification(getString(R.string.notif_standby), force = true)
     }
 
     private fun tick() {
         val pair = store.load()
         if (!pair.isComplete) {
-            updateNotification("Cadastre o par de redes no app")
+            updateNotification(getString(R.string.notif_setup))
             return
         }
         val rules = store.loadRules()
@@ -306,8 +307,8 @@ class WifiGuardService : Service() {
             }
         }
 
-        val status = if (now == null) "Sem Wi-Fi"
-        else "${now.ssid ?: "?"} · ${now.band.label} · ${now.rssiDbm} dBm"
+        val status = if (now == null) getString(R.string.notif_no_wifi)
+        else getString(R.string.notif_status, now.ssid ?: "?", now.band.localized(this), now.rssiDbm)
         updateNotification(status)
     }
 
@@ -341,7 +342,7 @@ class WifiGuardService : Service() {
 
     private fun createChannel() {
         val channel = NotificationChannel(
-            CHANNEL_ID, "Smart Wifi", NotificationManager.IMPORTANCE_LOW,
+            CHANNEL_ID, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW,
         )
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -352,7 +353,7 @@ class WifiGuardService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_wifi)
-            .setContentTitle("Smart Wifi ativo")
+            .setContentTitle(getString(R.string.notif_title))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

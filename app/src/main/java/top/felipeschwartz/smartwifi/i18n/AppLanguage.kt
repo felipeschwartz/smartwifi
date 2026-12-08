@@ -2,19 +2,26 @@ package top.felipeschwartz.smartwifi.i18n
 
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import java.util.Locale
 
 /** Idiomas do app. O nome é mostrado no próprio idioma, para quem não lê o atual. */
 enum class AppLanguage(val tag: String, val nativeName: String) {
     EN("en", "English"),
-    PT_BR("pt-BR", "Português (Brasil)");
+    PT_BR("pt-BR", "Português (Brasil)"),
+
+    /** Segue o idioma do aparelho (português vira PT_BR; qualquer outro, inglês). O texto do botão vem dos recursos. */
+    AUTO("auto", "");
 
     companion object {
         fun fromTag(tag: String?): AppLanguage? = values().firstOrNull { it.tag == tag }
 
-        /** Português do sistema vira PT_BR; qualquer outro idioma vira inglês. */
+        /**
+         * Português do sistema vira PT_BR; qualquer outro idioma vira inglês. Lê o idioma do sistema,
+         * e não o [Locale.getDefault], que o app muda ao aplicar o idioma escolhido.
+         */
         fun fromSystem(): AppLanguage =
-            if (Locale.getDefault().language == "pt") PT_BR else EN
+            if (Resources.getSystem().configuration.locales[0].language == "pt") PT_BR else EN
     }
 }
 
@@ -44,8 +51,11 @@ object LanguageStore {
         return null
     }
 
-    /** O idioma em uso agora: o escolhido ou, antes da escolha, o do sistema. */
-    fun current(context: Context): AppLanguage = chosen(context) ?: AppLanguage.fromSystem()
+    /** O idioma em uso agora (nunca [AppLanguage.AUTO]): o escolhido ou, antes da escolha, o do sistema. */
+    fun current(context: Context): AppLanguage {
+        val c = chosen(context)
+        return if (c == null || c == AppLanguage.AUTO) AppLanguage.fromSystem() else c
+    }
 
     fun save(context: Context, language: AppLanguage) {
         prefs(context).edit().putString(KEY, language.tag).apply()
