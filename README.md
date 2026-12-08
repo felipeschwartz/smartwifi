@@ -1,91 +1,93 @@
 # Smart Wifi
 
-App Android que troca sozinho entre as duas redes Wi-Fi da casa, a de **2,4 GHz** e a de **5 GHz**, conforme o sinal:
+An Android app that automatically switches between your home's two Wi-Fi networks, the **2.4 GHz** one and the **5 GHz** one, depending on signal strength:
 
-- quando o sinal do **5 GHz** (mais rápido) fica fraco, passa para o **2,4 GHz** (alcança mais longe);
-- quando o 5 GHz volta a ficar bom, **volta para o 5 GHz**.
+- when the **5 GHz** signal (faster) gets weak, it moves to **2.4 GHz** (reaches farther);
+- when 5 GHz becomes good again, it **returns to 5 GHz**.
 
-O Android, sozinho, costuma ficar preso na rede em que já está ("boa o bastante"), mesmo quando a outra banda é bem melhor. O Smart Wifi corrige isso.
+On its own, Android tends to stay on the network it is already connected to ("good enough"), even when the other band is much better. Smart Wifi fixes that.
 
-> **Status: versão de teste.** Usada em Galaxy S21 FE, S23 Ultra e S26 (Samsung, One UI). Não foi publicada em nenhuma loja.
+> **Status: test version.** Used on a Galaxy S21 FE, S23 Ultra and S26 (Samsung, One UI). Not published on any app store.
 
-## Como funciona
+> **Language note:** the app's screens and the guides in `docs/` are in Brazilian Portuguese.
 
-Desde o Android 10, um app comum não pode trocar de rede diretamente (`enableNetwork()`, `reconnect()` e similares sempre falham). O que o Android permite é a **API de sugestões de rede** (`WifiNetworkSuggestion`): o app informa as redes, a senha e uma **prioridade**, e o sistema decide.
+## How it works
 
-O app usa isso assim:
+Since Android 10, a regular app cannot switch networks directly (`enableNetwork()`, `reconnect()` and similar calls always fail). What Android does allow is the **network suggestion API** (`WifiNetworkSuggestion`): the app provides the networks, the password and a **priority**, and the system decides.
 
-1. O usuário cadastra o par de redes (nomes **diferentes**, por exemplo `casa` e `casa5G`).
-2. Um **serviço em primeiro plano** acompanha o sinal **só com a tela ligada**.
-3. Uma regra decide quando trocar de banda (em `rules/Decider`, código Kotlin puro e testável):
-   - sai do 5 GHz quando o sinal fica abaixo de **-75 dBm** por 6 s, **desde que o 2,4 GHz do par apareça na varredura a -80 dBm ou mais** (senão fica no 5 GHz, para não ficar sem Wi-Fi);
-   - volta ao 5 GHz quando o sinal visto em varredura chega a **-65 dBm** ou mais por 6 s;
-   - respeita um intervalo mínimo de 60 s entre trocas (histerese, para não ficar alternando).
-4. Para trocar, o app reenvia as sugestões com a prioridade invertida. O Android reconecta na banda preferida em poucos segundos (há uma queda de 4 a 5 s).
+The app uses it like this:
 
-Os limiares e as esperas são ajustáveis na tela **Avançado**.
+1. The user registers the pair of networks (with **different** names, for example `home` and `home5G`).
+2. A **foreground service** monitors the signal **only while the screen is on**.
+3. A rule decides when to switch bands (in `rules/Decider`, plain, testable Kotlin):
+   - it leaves 5 GHz when the signal stays below **-75 dBm** for 6 s, **provided the pair's 2.4 GHz network shows up in the scan at -80 dBm or better** (otherwise it stays on 5 GHz, to avoid ending up with no Wi-Fi);
+   - it returns to 5 GHz when the signal seen in a scan reaches **-65 dBm** or better for 6 s;
+   - it enforces a minimum of 60 s between switches (hysteresis, to avoid flip-flopping).
+4. To switch, the app resubmits the suggestions with the priority inverted. Android reconnects on the preferred band within a few seconds (there is a drop of 4 to 5 s).
 
-## Telas
+The thresholds and waiting times can be adjusted on the **Advanced** screen.
 
-- **Primeiro uso:** permissões, cadastro das redes, ajustes finais (troca automática, bateria, redes salvas, "Wi-Fi inteligente").
-- **Redes:** depois de salvas, mostra só os nomes; as senhas não são mostradas de novo, e há botões para mudar o nome e a senha de cada rede.
-- **Painel:** um cartão para cada rede do par, com cor pelo sinal: verde (bom), amarelo (razoável), vermelho (ruim; no 5 GHz é quando o app passa para o 2,4 GHz). Mostra a rede conectada, o link, por onde a internet sai e a última troca. Quando o app nota algo no próprio histórico (por exemplo, voltas ao 5 GHz que falham com sinal fraco), aparece um cartão **Sugestões** com Aplicar, Ignorar e Desfazer; nada muda sozinho.
-- **Avançado:** painel técnico, log, botões de teste manual e ajuste dos limiares.
+## Screens
 
-## Requisitos
+- **First use:** permissions, network setup, final settings (automatic switching, battery, saved networks, Samsung "Smart Wi-Fi").
+- **Networks:** once saved, it shows only the names; passwords are never shown again, and there are buttons to change the name and the password of each network.
+- **Dashboard:** a card for each network in the pair, colored by signal: green (good), yellow (fair), red (poor; on 5 GHz this is the point where the app moves to 2.4 GHz). It shows the connected network, the link speed, where the internet is going out and the last switch. When the app notices something in its own history (for example, returns to 5 GHz that fail at a weak signal), a **Suggestions** card appears with Apply, Ignore and Undo; nothing changes on its own.
+- **Advanced:** technical panel, log, manual test buttons and threshold settings.
 
-- Android **12** (API 31) ou mais novo.
-- Roteador (ou mesh) com **duas redes de nomes diferentes**, uma em cada banda.
-- Testado em celulares **Samsung**. Em outras marcas, deve funcionar, mas não foi verificado.
+## Requirements
 
-## Limitações conhecidas
+- Android **12** (API 31) or newer.
+- A router (or mesh) with **two networks with different names**, one on each band.
+- Tested on **Samsung** phones. Other brands should work, but this has not been verified.
 
-- **Redes salvas atrapalham.** O app não pode esquecer redes salvas no Android (o sistema bloqueia). Com as redes de mesmo nome salvas, o Android ignora as sugestões do app. É preciso esquecê-las nas configurações do Wi-Fi. O app detecta esse caso e avisa no painel.
-- **"Wi-Fi inteligente" da Samsung** (trocar para dados móveis quando o Wi-Fi está ruim) manda a internet para os dados móveis. É preciso desativá-lo.
-- A troca só acontece com a **tela ligada**.
-- Depois de **reiniciar o celular**, o serviço não volta sozinho: o app mostra uma notificação pedindo para abri-lo.
-- As **senhas das redes** ficam **criptografadas** no aparelho (AES-256-GCM, com uma chave do Android Keystore que não sai dele) e **fora do backup**. Os nomes das redes ficam em texto.
-- O build de lançamento (`release`, assinado, sem a otimização do R8) foi testado em um aparelho com o fluxo completo. A primeira versão, com o R8 ligado, fechava ao abrir, e por isso ele ficou desligado.
+## Known limitations
 
-## Privacidade
+- **Saved networks get in the way.** The app cannot forget networks saved in Android (the system blocks it). With saved networks of the same name, Android ignores the app's suggestions, so you have to forget them in the Wi-Fi settings. The app detects this case and warns on the dashboard.
+- Samsung's **"Smart Wi-Fi"** (switching to mobile data when Wi-Fi is poor) sends the internet to mobile data. It has to be turned off.
+- Switching happens only **while the screen is on**.
+- After the phone **restarts**, the service does not come back by itself: the app shows a notification asking you to open it.
+- The **network passwords** are stored **encrypted** on the device (AES-256-GCM, with an Android Keystore key that never leaves it) and **excluded from backup**. The network names are stored as plain text. The log files are also excluded from backup.
+- The release build (signed, without R8 optimization) was tested on one device with the full flow. The first version, with R8 turned on, crashed on startup, which is why it is turned off.
 
-O app **não tem permissão de internet**: nada sai do celular. A permissão de localização é exigida pelo Android para qualquer app ler o nome e o sinal das redes Wi-Fi; o app não usa o GPS e não guarda a posição.
+## Privacy
 
-## Instalar
+The app has **no internet permission**: nothing leaves the phone. The location permission is required by Android for any app to read Wi-Fi network names and signal; the app does not use GPS and does not store your position.
 
-- Para quem vai **usar**: [`docs/guia-familia.md`](docs/guia-familia.md) (instalação do APK, primeiro uso e ajustes no celular).
-- Para quem **distribui** o APK: [`docs/distribuir-apk.md`](docs/distribuir-apk.md).
+## Installing
 
-## Compilar
+- For people who will **use** it: [`docs/guia-familia.md`](docs/guia-familia.md) (APK installation, first use and phone settings; in Portuguese).
+- For whoever **distributes** the APK: [`docs/distribuir-apk.md`](docs/distribuir-apk.md) (in Portuguese).
 
-Requisitos: Android Studio recente, com o SDK do Android instalado, e um celular com a depuração USB ligada (ou um emulador).
+## Building
+
+Requirements: a recent Android Studio with the Android SDK installed, and a phone with USB debugging turned on (or an emulator).
 
 ```bash
 git clone https://github.com/felipeschwartz/smartwifi.git
 ```
 
-Abra a pasta no Android Studio, espere o Gradle sincronizar e rode no aparelho. O projeto usa Kotlin, Jetpack Compose, `minSdk` 31 e `targetSdk` 37. Evite clonar dentro de pastas sincronizadas (OneDrive, Dropbox), porque o Gradle gera muitos arquivos.
+Open the folder in Android Studio, wait for Gradle to sync and run it on the device. The project uses Kotlin, Jetpack Compose, `minSdk` 31 and `targetSdk` 37. Avoid cloning into synchronized folders (OneDrive, Dropbox), because Gradle generates many files.
 
-Os testes da regra de decisão (`DeciderTest`) são testes de unidade comuns e rodam pelo Android Studio ou com `./gradlew test`.
+The unit tests (the decision rule, the log analyzer and the encryption) are plain unit tests and run from Android Studio or with `./gradlew test`.
 
-## Estrutura
+## Structure
 
 ```
 app/src/main/java/top/felipeschwartz/smartwifi/
-├── rules/     decisor da troca de banda (Kotlin puro, com testes)
-├── analysis/  analisador do log que gera as sugestões (Kotlin puro, com testes)
-├── wifi/      leitura da rede, varredura e envio das sugestões
-├── service/   serviço em primeiro plano e lembrete após reiniciar
-├── ui/        telas (Jetpack Compose)
-└── AppLog.kt  log em memória e em arquivo
-docs/          guia da família e distribuição do APK
-viabilidade-tecnica-android.md   análise técnica, decisões e resultados dos testes
+├── rules/     band-switching decider (plain Kotlin, with tests)
+├── analysis/  log analyzer that produces the suggestions (plain Kotlin, with tests)
+├── wifi/      network reading, scanning and sending the suggestions
+├── service/   foreground service and the reminder after a restart
+├── ui/        screens (Jetpack Compose)
+└── AppLog.kt  in-memory and on-disk log
+docs/          family guide and APK distribution (in Portuguese)
+viabilidade-tecnica-android.md   technical analysis, decisions and test results (in Portuguese)
 ```
 
-## Documentação
+## Documentation
 
-[`viabilidade-tecnica-android.md`](viabilidade-tecnica-android.md) reúne as restrições do Android, as decisões de projeto e os resultados medidos nos testes, com as fontes oficiais.
+[`viabilidade-tecnica-android.md`](viabilidade-tecnica-android.md) (in Portuguese) gathers Android's restrictions, the design decisions and the results measured in the tests, with official sources.
 
-## Licença
+## License
 
-Todos os direitos reservados. Veja o arquivo [LICENSE](LICENSE). O código está visível para consulta, mas não pode ser copiado, modificado nem distribuído sem autorização por escrito.
+All rights reserved. See the [LICENSE](LICENSE) file. The code is visible for reference only and may not be copied, modified or distributed without written permission.
