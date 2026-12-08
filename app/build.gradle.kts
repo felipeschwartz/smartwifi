@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -22,7 +24,7 @@ android {
     // Assinatura de release: lê a chave de keystore.properties (na raiz do projeto, fora do Git).
     // Sem esse arquivo o build de release sai sem assinatura e o Android Studio/Gradle continua funcionando.
     val keystoreFile = rootProject.file("keystore.properties")
-    val keystoreProps = java.util.Properties()
+    val keystoreProps = Properties()
     if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(it) }
     signingConfigs {
         if (keystoreFile.exists()) {
