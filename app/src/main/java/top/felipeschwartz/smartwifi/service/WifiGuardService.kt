@@ -77,6 +77,8 @@ class WifiGuardService : Service() {
             val info = caps.transportInfo as? WifiInfo ?: return
             val ssid = info.ssid?.removeSurrounding("\"")?.takeIf { it != WifiManager.UNKNOWN_SSID }
             val band = Band.fromFrequency(info.frequency)
+            // O Android entrega também uma cópia do mesmo evento com o endereço zerado: ignora.
+            if (info.bssid == "00:00:00:00:00:00") return
             val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
             // O sinal muda toda hora; só registra quando rede, banda, nó ou validação mudam.
             val key = "$ssid|$band|${info.bssid}|$validated"

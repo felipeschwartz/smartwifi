@@ -158,6 +158,26 @@ class AnalyzerTest {
     }
 
     @Test
+    fun dropsWithVeryWeakSignalAreLeavingHomeNotNetworkFailures() {
+        val weak = "REDE: Schwartz em 2,4 GHz, -85 dBm, bssid 88:8e:68:c8:fa:74, link 6 Mbps, internet validada"
+        val e = mutableListOf(at(3, "21:00:00") to on24)
+        for (i in 0 until 8) {
+            e += at(3, "22:00:00", i * 600L) to weak
+            e += at(3, "22:00:00", i * 600L + 5) to drop
+            e += at(3, "22:00:00", i * 600L + 20) to on24
+        }
+        assertTrue(Analyzer.analyze(lines(e), ctx).suggestions.none { it.id == "burst-24" })
+    }
+
+    @Test
+    fun zeroedBssidCopiesOfAConnectionAreIgnored() {
+        val zero = "REDE: Schwartz_5G em 5 GHz, -60 dBm, bssid 00:00:00:00:00:00, link 648 Mbps, internet validada"
+        val real = "REDE: Schwartz_5G em 5 GHz, -60 dBm, bssid 88:8e:68:c8:fa:78, link 648 Mbps, internet validada"
+        val evs = Events.from(lines(listOf(at(3, "10:00:00") to zero, at(3, "10:00:00") to real)))
+        assertEquals(1, evs.count { it is ConnectEv })
+    }
+
+    @Test
     fun reportsABurstOfDropsOn24Ghz() {
         val s = Analyzer.analyze(dropsLog(7), ctx).suggestions.single { it.id == "burst-24" }
         assertNull(s.change)

@@ -21,6 +21,9 @@ object Analyzer {
 
     /** Quedas em até 3 horas, na mesma banda, para chamar de rajada. */
     private const val BURST_MIN_DROPS = 6
+
+    /** Queda com o último sinal abaixo disso: o celular saiu do alcance (ex.: saiu de casa); não é falha da rede. */
+    private const val OUT_OF_RANGE_DBM = -80
     private const val BURST_WINDOW_MIN = 180L
 
     private const val MIN_MOBILE_FLIPS = 5
@@ -112,11 +115,15 @@ object Analyzer {
         // Quedas "espontâneas": as que não aconteceram logo depois de uma decisão do próprio app.
         val drops = mutableListOf<Pair<LocalDateTime, Int>>()
         var band: Int? = null
+        var lastRssi: Int? = null
         var lastDecision: LocalDateTime? = null
         var lastDrop: LocalDateTime? = null
         for (e in evs) {
             when (e) {
-                is ConnectEv -> band = e.band
+                is ConnectEv -> {
+                    band = e.band
+                    lastRssi = e.rssi
+                }
                 is ExitEv -> lastDecision = e.time
                 is ReturnEv -> lastDecision = e.time
                 is DisconnectEv -> {
@@ -125,7 +132,8 @@ object Analyzer {
                     val d = lastDecision
                     val causedByApp = d != null && Duration.between(d, e.time).seconds in 0..3
                     val b = band
-                    if (!duplicate && !causedByApp && b != null) drops += e.time to b
+                    val outOfRange = lastRssi?.let { it < OUT_OF_RANGE_DBM } == true
+                    if (!duplicate && !causedByApp && !outOfRange && b != null) drops += e.time to b
                 }
                 else -> {}
             }
