@@ -40,9 +40,10 @@ android {
     buildTypes {
         release {
             if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("release")
+            // Sem o R8: com ele o app fechava ao abrir (IllegalAccessError em kotlin.collections, na
+            // inicialização do androidx.startup). Para um app de uso familiar, o APK um pouco maior compensa.
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
