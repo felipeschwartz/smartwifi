@@ -40,11 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.delay
 import top.felipeschwartz.smartwifi.AppLog
+import top.felipeschwartz.smartwifi.R
 import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.Connection
@@ -159,7 +161,7 @@ fun MainScreen(
                 putExtra(Intent.EXTRA_SUBJECT, "Smart Wifi - log")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(send, "Compartilhar log"))
+            context.startActivity(Intent.createChooser(send, context.getString(R.string.adv_share_log)))
         } catch (e: Exception) {
             addLog("Não consegui compartilhar o log: ${e.message}")
         }
@@ -241,20 +243,19 @@ fun MainScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onBack) { Text("← Voltar") }
-        Text("Smart Wifi — avançado (técnico)", style = MaterialTheme.typography.headlineSmall)
+        TextButton(onClick = onBack) { Text(stringResource(R.string.adv_back)) }
+        Text(stringResource(R.string.adv_title), style = MaterialTheme.typography.headlineSmall)
 
         // --- Permissões ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Permissões", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.adv_perm_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (granted) "Localização, Wi-Fi próximo e notificações: concedidas."
-                    else "Faltam permissões (localização e Wi-Fi próximo para ler redes; notificações para o aviso do serviço)."
+                    stringResource(if (granted) R.string.adv_perm_ok else R.string.adv_perm_missing)
                 )
                 if (!granted) {
                     Button(onClick = { permissionLauncher.launch(requiredPermissions()) }) {
-                        Text("Conceder permissões")
+                        Text(stringResource(R.string.perm_grant))
                     }
                 }
             }
@@ -263,42 +264,49 @@ fun MainScreen(
         // --- Redes (só leitura; a edição fica na tela Redes) ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Redes", style = MaterialTheme.typography.titleMedium)
-                Text("2,4 GHz: ${pair.ssid24.ifBlank { "(não configurada)" }}")
-                Text("5 GHz: ${pair.ssid5.ifBlank { "(não configurada)" }}")
+                Text(stringResource(R.string.adv_networks), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.adv_net_line_24, pair.ssid24.ifBlank { stringResource(R.string.adv_not_configured) }))
+                Text(stringResource(R.string.adv_net_line_5, pair.ssid5.ifBlank { stringResource(R.string.adv_not_configured) }))
                 Text(
-                    if (pair.isComplete) "Senhas: salvas e ocultas."
-                    else "Falta configurar as redes (nome e senha).",
+                    stringResource(if (pair.isComplete) R.string.adv_pass_hidden else R.string.adv_pass_missing),
                 )
                 Text(
-                    "Para mudar o nome ou a senha de uma rede, use a tela Redes.",
+                    stringResource(R.string.adv_networks_hint),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Button(onClick = onOpenSetup) { Text("Abrir a tela Redes") }
+                Button(onClick = onOpenSetup) { Text(stringResource(R.string.adv_open_networks)) }
             }
         }
 
         // --- Painel ao vivo ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Conexão atual (atualiza a cada 2 s)", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.adv_current_title), style = MaterialTheme.typography.titleMedium)
                 val c = connection
                 if (c == null) {
-                    Text("Sem conexão Wi-Fi.")
+                    Text(stringResource(R.string.adv_no_wifi))
                 } else {
-                    Text("Rede: ${c.ssid ?: "(nome indisponível — falta permissão?)"}")
-                    Text("Banda: ${c.band.label} (${c.frequencyMhz} MHz)")
-                    Text("Sinal (RSSI): ${c.rssiDbm} dBm")
-                    Text("Velocidade do link: ${c.linkSpeedMbps} Mbps (tx ${c.txSpeedMbps} / rx ${c.rxSpeedMbps})")
-                    Text("BSSID (nó da mesh): ${c.bssid ?: "indisponível"}")
-                    Text("Estado da associação: ${c.state}")
-                    pair.bandOf(c.ssid)?.let { Text("Pertence ao par cadastrado: ${it.label}") }
+                    Text(stringResource(R.string.adv_network, c.ssid ?: stringResource(R.string.adv_name_unavailable)))
+                    Text(stringResource(R.string.adv_band, c.band.localized(), c.frequencyMhz))
+                    Text(stringResource(R.string.adv_rssi, c.rssiDbm))
+                    Text(stringResource(R.string.adv_link, c.linkSpeedMbps, c.txSpeedMbps, c.rxSpeedMbps))
+                    Text(stringResource(R.string.adv_bssid, c.bssid ?: stringResource(R.string.card_unavailable)))
+                    Text(stringResource(R.string.adv_state, c.state))
+                    pair.bandOf(c.ssid)?.let { Text(stringResource(R.string.adv_in_pair, it.localized())) }
                 }
                 internet?.let {
-                    Text("Internet sai pelo: ${it.via}")
+                    Text(stringResource(R.string.adv_internet_via, viaText(it.via)))
                     Text(
-                        "Wi-Fi validado pelo Android: " +
-                            when (it.wifiValidated) { true -> "sim"; false -> "NÃO"; null -> "sem Wi-Fi" }
+                        stringResource(
+                            R.string.adv_validated,
+                            stringResource(
+                                when (it.wifiValidated) {
+                                    true -> R.string.adv_yes
+                                    false -> R.string.adv_no
+                                    null -> R.string.adv_no_wifi_short
+                                }
+                            )
+                        )
                     )
                 }
             }
@@ -307,49 +315,48 @@ fun MainScreen(
         // --- Varredura ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Varredura das redes do par", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.adv_scan_title), style = MaterialTheme.typography.titleMedium)
                 if (scan.isEmpty()) {
-                    Text("Nenhum resultado (cadastre as redes, conceda permissões e varra).")
+                    Text(stringResource(R.string.adv_scan_empty))
                 } else {
                     scan.forEach {
-                        Text("${it.ssid}  ${it.band.label}  ${it.rssiDbm} dBm  ${it.bssid}  (há ${it.ageMs / 1000} s)")
+                        Text(stringResource(R.string.adv_scan_line, it.ssid, it.band.localized(), it.rssiDbm, it.bssid, (it.ageMs / 1000).toInt()))
                     }
                 }
                 OutlinedButton(onClick = {
                     addLog(if (monitor.requestScan()) "Varredura pedida." else "Varredura negada/limitada pelo sistema.")
-                }) { Text("Varrer agora") }
+                }) { Text(stringResource(R.string.adv_scan_now)) }
             }
         }
 
         // --- Sugestões / prioridade (ferramentas de teste) ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Sugestões e prioridade (teste manual)", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.adv_test_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Envia as duas redes ao sistema e dá prioridade máxima à escolhida. " +
-                        "O Android decide se e quando troca; observe o painel e o log."
+                    stringResource(R.string.adv_test_desc)
                 )
                 Button(onClick = {
                     val r = suggestions.apply(pair, Band.GHZ_24)
                     addLog("Prioridade 2,4 GHz: ${r.message}")
-                }) { Text("Priorizar 2,4 GHz") }
+                }) { Text(stringResource(R.string.adv_prefer_24)) }
                 Button(onClick = {
                     val r = suggestions.apply(pair, Band.GHZ_5)
                     addLog("Prioridade 5 GHz: ${r.message}")
-                }) { Text("Priorizar 5 GHz") }
+                }) { Text(stringResource(R.string.adv_prefer_5)) }
                 OutlinedButton(onClick = {
                     addLog("Remover sugestões: ${suggestions.removeAll().message}")
-                }) { Text("Remover sugestões") }
+                }) { Text(stringResource(R.string.adv_remove_sugg)) }
                 OutlinedButton(onClick = {
                     suggestions.listCurrent().forEach { addLog(it) }
-                }) { Text("Ver sugestões do sistema") }
+                }) { Text(stringResource(R.string.adv_list_sugg)) }
             }
         }
 
         // --- Automação (serviço em segundo plano) ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Automação em segundo plano", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.adv_auto_title), style = MaterialTheme.typography.titleMedium)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -377,52 +384,47 @@ fun MainScreen(
                             addLog("AUTO: desligada.")
                         }
                     })
-                    Text(if (autoOn) "Ligada" else "Desligada")
+                    Text(stringResource(if (autoOn) R.string.adv_on else R.string.adv_off))
                 }
                 Text(
-                    if (serviceRunning) "Serviço em execução (age só com a tela ligada)."
-                    else "Serviço parado.",
+                    stringResource(if (serviceRunning) R.string.adv_service_running else R.string.adv_service_stopped),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(
                     value = leaveText, onValueChange = { leaveText = it; saveRules() },
-                    label = { Text("Sair do 5 GHz abaixo de (dBm)") },
+                    label = { Text(stringResource(R.string.adv_f_leave)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = returnText, onValueChange = { returnText = it; saveRules() },
-                    label = { Text("Voltar ao 5 GHz a partir de (dBm)") },
+                    label = { Text(stringResource(R.string.adv_f_return)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = min24Text, onValueChange = { min24Text = it; saveRules() },
-                    label = { Text("Só sair do 5 GHz se o 2,4 GHz estiver a partir de (dBm)") },
+                    label = { Text(stringResource(R.string.adv_f_min24)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = holdLeaveText, onValueChange = { holdLeaveText = it; saveRules() },
-                    label = { Text("Espera para sair do 5 GHz fraco (segundos)") },
+                    label = { Text(stringResource(R.string.adv_f_hold_leave)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = holdReturnText, onValueChange = { holdReturnText = it; saveRules() },
-                    label = { Text("Espera para voltar ao 5 GHz bom (segundos)") },
+                    label = { Text(stringResource(R.string.adv_f_hold_return)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "As esperas contam a partir de quando a tela liga. Valores baixos decidem mais rápido, " +
-                        "mas reagem a oscilações curtas do sinal. Mínimo de 60 s entre trocas; " +
-                        "cada troca causa uma queda de 4 a 5 s. A volta ao 5 GHz ainda precisa de uma " +
-                        "varredura (3 a 5 s). O app só sai do 5 GHz se o 2,4 GHz aparecer na varredura com sinal a partir do mínimo acima; se não aparecer, fica no 5 GHz.",
+                    stringResource(R.string.adv_holds_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    if (batteryExempt) "Bateria: app isento da otimização (ok)."
-                    else "Bateria: o app NÃO está isento. A Samsung pode suspender o serviço.",
+                    stringResource(if (batteryExempt) R.string.adv_battery_ok else R.string.adv_battery_bad),
                 )
                 if (!batteryExempt) {
                     OutlinedButton(onClick = { requestBatteryExemption() }) {
-                        Text("Isentar da otimização de bateria")
+                        Text(stringResource(R.string.adv_battery_button))
                     }
                 }
             }
@@ -431,16 +433,16 @@ fun MainScreen(
         // --- Log ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Log (mais recente primeiro)", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.adv_log_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Também é gravado em arquivo (até ~1 MB) e sobrevive se o Android encerrar o app.",
+                    stringResource(R.string.adv_log_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { shareLog() }) { Text("Compartilhar log") }
-                    OutlinedButton(onClick = { AppLog.clear() }) { Text("Limpar log") }
+                    OutlinedButton(onClick = { shareLog() }) { Text(stringResource(R.string.adv_share_log)) }
+                    OutlinedButton(onClick = { AppLog.clear() }) { Text(stringResource(R.string.adv_clear_log)) }
                 }
-                if (AppLog.lines.isEmpty()) Text("Vazio.")
+                if (AppLog.lines.isEmpty()) Text(stringResource(R.string.adv_log_empty))
                 AppLog.lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }

@@ -73,6 +73,17 @@ internal fun Band.localized(): String = stringResource(bandRes(this))
 
 internal fun Band.localized(context: Context): String = context.getString(bandRes(this))
 
+/** Texto da via de saída da internet ([net.via], valores internos em português) no idioma do app. */
+@Composable
+internal fun viaText(via: String): String = stringResource(
+    when (via) {
+        "Wi-Fi" -> R.string.via_wifi
+        "dados móveis" -> R.string.via_mobile
+        "nenhuma" -> R.string.via_none
+        else -> R.string.via_other
+    }
+)
+
 /** Resolve um [Msg] (chave + argumentos) no idioma do app. Chave desconhecida vira a própria chave. */
 internal fun Msg.resolve(context: Context): String {
     val id = context.resources.getIdentifier(key, "string", context.packageName)
