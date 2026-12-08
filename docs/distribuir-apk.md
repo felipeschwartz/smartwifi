@@ -34,6 +34,7 @@ Use the **release** build for the family: it was installed and tested with the f
 
 ## Sending it to the family
 
+- The easiest way: publish the APK as a [GitHub release](https://github.com/felipeschwartz/smartwifi/releases) (tag `v<versionName>`, attach a copy named `SmartWifi-<versionName>.apk`) and send the family the link to the latest release.
 - Send the `.apk` by WhatsApp, Google Drive or email, together with the installation guide (`docs/guia-familia.md`, or its text, or the PDF `docs/Guia de Instalação.pdf`).
 - With every new version, send the new `.apk`. There is no automatic update: each person installs over the previous one (the signature must be the same).
 - Increase the `versionCode` (and, if you like, the `versionName`) in `app/build.gradle.kts` for every distributed version; Android does not accept installing over a version with a `versionCode` lower than or equal to the installed one.

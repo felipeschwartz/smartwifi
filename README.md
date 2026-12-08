@@ -58,6 +58,7 @@ The app has **no internet permission**: nothing leaves the phone. The location p
 
 ## Installing
 
+- **Download:** the signed APK is on the [Releases page](https://github.com/felipeschwartz/smartwifi/releases/latest) (requires Android 12 or later).
 - For people who will **use** it: [`docs/guia-familia.md`](docs/guia-familia.md) (APK installation, first use and phone settings; in Portuguese).
 - For whoever **distributes** the APK: [`docs/distribuir-apk.md`](docs/distribuir-apk.md).
 

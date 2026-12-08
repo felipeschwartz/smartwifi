@@ -58,6 +58,7 @@ O app **não tem permissão de internet**: nada sai do celular. A permissão de 
 
 ## Instalar
 
+- **Download:** o APK assinado está na [página de Releases](https://github.com/felipeschwartz/smartwifi/releases/latest) (requer Android 12 ou superior).
 - Para quem vai **usar**: [`docs/guia-familia.md`](docs/guia-familia.md) (instalação do APK, primeiro uso e ajustes no celular).
 - Para quem **distribui** o APK: [`docs/distribuir-apk.md`](docs/distribuir-apk.md).
 
