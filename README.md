@@ -9,7 +9,7 @@ On its own, Android tends to stay on the network it is already connected to ("go
 
 > **Status: test version.** Used on a Galaxy S21 FE, S23 Ultra and S26 (Samsung, One UI). Not published on any app store.
 
-> **Language note:** the app's screens and the guides in `docs/` are in Brazilian Portuguese.
+> **Language note:** the app's screens and the family installation guide (`docs/guia-familia.md`) are in Brazilian Portuguese; the rest of the documentation is in English. Some log lines quoted in the technical document are shown as the app writes them, in Portuguese.
 
 ## How it works
 
@@ -56,7 +56,7 @@ The app has **no internet permission**: nothing leaves the phone. The location p
 ## Installing
 
 - For people who will **use** it: [`docs/guia-familia.md`](docs/guia-familia.md) (APK installation, first use and phone settings; in Portuguese).
-- For whoever **distributes** the APK: [`docs/distribuir-apk.md`](docs/distribuir-apk.md) (in Portuguese).
+- For whoever **distributes** the APK: [`docs/distribuir-apk.md`](docs/distribuir-apk.md).
 
 ## Building
 
@@ -80,13 +80,13 @@ app/src/main/java/top/felipeschwartz/smartwifi/
 ├── service/   foreground service and the reminder after a restart
 ├── ui/        screens (Jetpack Compose)
 └── AppLog.kt  in-memory and on-disk log
-docs/          family guide and APK distribution (in Portuguese)
-viabilidade-tecnica-android.md   technical analysis, decisions and test results (in Portuguese)
+docs/          family guide (in Portuguese) and APK distribution
+viabilidade-tecnica-android.md   technical analysis, decisions and test results
 ```
 
 ## Documentation
 
-[`viabilidade-tecnica-android.md`](viabilidade-tecnica-android.md) (in Portuguese) gathers Android's restrictions, the design decisions and the results measured in the tests, with official sources.
+[`viabilidade-tecnica-android.md`](viabilidade-tecnica-android.md) gathers Android's restrictions, the design decisions and the results measured in the tests, with official sources.
 
 ## License
 
