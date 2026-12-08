@@ -1,44 +1,45 @@
-# Como gerar e distribuir o APK (para quem mantém o app)
+# How to build and distribute the APK (for whoever maintains the app)
 
-Para os familiares instalarem sem a Play Store. Os nomes dos menus do Android Studio mudam um pouco entre versões.
+For family members to install the app without the Play Store. The names of the Android Studio menus change a little between versions.
 
-## Gerar o APK assinado
+## Building the signed APK
 
-1. No Android Studio, abra o projeto na versão mais recente do código (`git pull` em `main`).
-2. Menu **Build > Generate Signed App Bundle / APK...** e escolha **APK**.
-3. Na primeira vez, toque em **Create new...** para criar a chave de assinatura (um arquivo `.jks`):
-   - guarde o arquivo e as duas senhas (do arquivo e da chave) em um lugar seguro, **fora do repositório e fora do OneDrive sincronizado sem proteção**;
-   - **faça uma cópia de segurança.** Se você perder essa chave, ninguém consegue atualizar o app por cima: todos precisam desinstalar e instalar de novo. A mesma chave precisa ser usada em todas as versões.
-4. Escolha o tipo **release** e conclua. O arquivo sai em `app/release/app-release.apk`.
-5. **Nunca** coloque o arquivo `.jks` nem as senhas no Git.
+1. In Android Studio, open the project at the latest version of the code (`git pull` on `main`).
+2. Menu **Build > Generate Signed App Bundle / APK...** and choose **APK**.
+3. The first time, click **Create new...** to create the signing key (a `.jks` file):
+   - keep the file and both passwords (the keystore's and the key's) in a safe place, **outside the repository and outside an unprotected synchronized OneDrive**;
+   - **make a backup copy.** If you lose this key, nobody can update the app in place: everyone has to uninstall and install again. The same key must be used for every version.
+4. Choose the **release** type and finish. The file comes out at `app/release/app-release.apk`.
+5. **Never** put the `.jks` file or the passwords in Git.
 
-## Gerar pela linha de comando (opcional)
+## Building from the command line (optional)
 
-Se você não quer repetir o assistente a cada versão, o projeto já lê a chave de um arquivo local:
+If you don't want to repeat the wizard for every version, the project already reads the key from a local file:
 
-1. Crie a chave uma vez (no Android Studio, passo 3 acima, ou com `keytool`) e guarde o `.jks` **fora do repositório**.
-2. Copie `keystore.properties.example` para `keystore.properties` (na raiz do projeto), preencha o caminho do `.jks`, o alias e as duas senhas. O arquivo `keystore.properties` já é ignorado pelo Git: **nunca** o envie.
-3. Rode `./gradlew assembleRelease`. O APK assinado sai em `app/build/outputs/apk/release/app-release.apk`.
+1. Create the key once (in Android Studio, step 3 above, or with `keytool`) and keep the `.jks` **outside the repository**.
+2. Copy `keystore.properties.example` to `keystore.properties` (in the project root) and fill in the path of the `.jks`, the alias and both passwords. The `keystore.properties` file is already ignored by Git: **never** commit it.
+3. Run `./gradlew assembleRelease`. The signed APK comes out at `app/build/outputs/apk/release/app-release.apk`.
 
-Sem o `keystore.properties`, o mesmo comando gera um APK **sem assinatura**, que o Android não instala. O assistente "Generate Signed..." do Android Studio continua funcionando como antes.
+Without `keystore.properties`, the same command produces an **unsigned** APK, which Android will not install. Android Studio's "Generate Signed..." wizard keeps working as before.
 
-## Debug ou release?
+## Debug or release?
 
-Enquanto o build de lançamento (release) não for testado, é aceitável distribuir o APK de **depuração**: é a versão que foi testada. Ele é um pouco maior e "depurável" (quem tem acesso ao celular por cabo com a depuração USB ligada consegue ler os dados do app, mas as senhas das redes estão criptografadas com uma chave que não sai do aparelho). Se ele for gerado pelo assistente "Generate Signed..." com a variante `debug`, sai em `app/debug/app-debug.apk` assinado com a sua chave, e um release futuro assinado com a mesma chave instala por cima. Se for gerado por **Build > Build APK(s)**, a assinatura é a chave de depuração automática, e trocar depois para a sua chave exige desinstalar antes.
+Use the **release** build for the family: it was installed and tested with the full flow on a real device (see below). The **debug** build is a little larger and "debuggable" (someone with access to the phone over a cable with USB debugging on can read the app's data, although the network passwords are encrypted with a key that never leaves the device). If you do use a debug APK, generated through the "Generate Signed..." wizard with the `debug` variant, it comes out at `app/debug/app-debug.apk` signed with your key, and a future release signed with the same key installs over it. If it is generated through **Build > Build APK(s)**, the signature is the automatic debug key, and switching to your key later requires uninstalling first.
 
-## Antes de mandar para a família
+## Before sending it to the family
 
-- O build **release** está com a otimização (R8) **desligada**: com ela ligada o app fechava ao abrir (`IllegalAccessError` em `kotlin.collections`, na inicialização do `androidx.startup`). Esse build já foi instalado e testado com o fluxo completo (permissões, redes, ajustes finais, troca de banda) em um aparelho. **Repita esse teste curto em cada versão nova** antes de distribuir. Se algo quebrar só no release, pegue a mensagem do Logcat (`adb logcat -d | grep -i -E "smartwifi|AndroidRuntime|FATAL"`).
-- O primeiro APK assinado não atualiza por cima de uma instalação feita pelo Android Studio (a chave de depuração é outra): no seu celular, desinstale antes.
-- As senhas das redes ficam criptografadas (chave do Android Keystore) e fora do backup. Quem já tinha uma versão antiga instalada tem as senhas migradas sozinhas na primeira abertura.
+- The **release** build has the R8 optimization **turned off**: with it on, the app closed on opening (`IllegalAccessError` in `kotlin.collections`, during the `androidx.startup` initialization). This build was installed and tested with the full flow (permissions, networks, final settings, band switch) on one device. **Repeat that short test on every new version** before distributing. If something breaks only on the release, grab the Logcat message (`adb logcat -d | grep -i -E "smartwifi|AndroidRuntime|FATAL"`).
+- The first signed APK does not update over an installation made by Android Studio (the debug key is different): on your own phone, uninstall first.
+- The network passwords are stored encrypted (Android Keystore key) and excluded from backup. Anyone who already had an old version installed gets the passwords migrated automatically on first launch.
 
-## Mandar para a família
+## Sending it to the family
 
-- Envie o `.apk` por WhatsApp, Google Drive ou e-mail, junto com o arquivo `docs/guia-familia.md` (ou o texto dele).
-- A cada versão nova, envie o novo `.apk`. Não há atualização automática: cada pessoa instala por cima da anterior (a assinatura precisa ser a mesma).
-- Aumente o `versionCode` (e, se quiser, o `versionName`) em `app/build.gradle.kts` a cada versão distribuída; o Android não aceita instalar por cima uma versão com `versionCode` menor ou igual à instalada.
+- Send the `.apk` by WhatsApp, Google Drive or email, together with the installation guide (`docs/guia-familia.md`, or its text, or the PDF `docs/Guia de Instalação.pdf`).
+- With every new version, send the new `.apk`. There is no automatic update: each person installs over the previous one (the signature must be the same).
+- Increase the `versionCode` (and, if you like, the `versionName`) in `app/build.gradle.kts` for every distributed version; Android does not accept installing over a version with a `versionCode` lower than or equal to the installed one.
+- You may rename a copy of the APK (for example, `SmartWifi-1.1.apk`); the file name has no effect on the installation. Keep the `.apk` extension.
 
-## Alternativas
+## Alternatives
 
-- **Teste interno na Play Store:** atualização automática e convite por e-mail; exige conta de desenvolvedor do Google (taxa única) e a revisão das permissões que o app usa. Não foi avaliado em detalhe.
-- **Firebase App Distribution:** convite por e-mail e atualização por um app do Google; é mais um serviço para configurar.
+- **Internal testing on the Play Store:** automatic updates and an invitation by email; it requires a Google developer account (one-time fee) and a review of the permissions the app uses. Not evaluated in detail.
+- **Firebase App Distribution:** an invitation by email and updates through a Google app; it is one more service to set up.
