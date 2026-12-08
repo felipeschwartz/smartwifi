@@ -1,5 +1,6 @@
 package top.felipeschwartz.smartwifi.ui
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +53,8 @@ private data class Edit(val band: Band, val field: Field)
  * - **Depois de salvas**: mostra só os nomes. As senhas **nunca são mostradas de novo**, nem
  *   escondidas em campo: para trocar uma, o usuário usa "Mudar a senha" e digita a nova.
  */
+// Os textos são lidos dentro de ações (toques), e trocar o idioma recria a tela: não há texto velho.
+@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun SetupScreen(
     onDone: () -> Unit,

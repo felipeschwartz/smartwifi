@@ -1,5 +1,6 @@
 package top.felipeschwartz.smartwifi.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.PowerManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -38,6 +39,8 @@ import top.felipeschwartz.smartwifi.wifi.PairStore
  * do "Wi-Fi inteligente" da Samsung. No primeiro uso ([firstTime]) é a tela intermediária que
  * termina no botão "Concluir configuração inicial"; depois, é aberta pelo painel.
  */
+// Os textos são lidos dentro de ações (toques), e trocar o idioma recria a tela: não há texto velho.
+@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun AutomationScreen(
     firstTime: Boolean,

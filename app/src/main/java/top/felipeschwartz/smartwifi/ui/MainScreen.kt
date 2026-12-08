@@ -1,5 +1,6 @@
 package top.felipeschwartz.smartwifi.ui
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -72,6 +73,8 @@ internal fun hasAllPermissions(context: Context): Boolean = requiredPermissions(
     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
 }
 
+// Os textos são lidos dentro de ações (toques), e trocar o idioma recria a tela: não há texto velho.
+@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun MainScreen(
     onBack: () -> Unit = {},
