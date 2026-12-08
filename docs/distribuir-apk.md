@@ -28,7 +28,7 @@ Enquanto o build de lançamento (release) não for testado, é aceitável distri
 
 ## Antes de mandar para a família
 
-- O build **release** está com a otimização (R8) **desligada**: com ela ligada o app fechava ao abrir (`IllegalAccessError` em `kotlin.collections`, na inicialização do `androidx.startup`). **Instale o APK assinado num dos seus celulares e repita o fluxo completo** (permissões, redes, ajustes finais, uma troca) antes de distribuir. Se algo quebrar só no release, pegue a mensagem do Logcat (`adb logcat -d | grep -i -E "smartwifi|AndroidRuntime|FATAL"`).
+- O build **release** está com a otimização (R8) **desligada**: com ela ligada o app fechava ao abrir (`IllegalAccessError` em `kotlin.collections`, na inicialização do `androidx.startup`). Esse build já foi instalado e testado com o fluxo completo (permissões, redes, ajustes finais, troca de banda) em um aparelho. **Repita esse teste curto em cada versão nova** antes de distribuir. Se algo quebrar só no release, pegue a mensagem do Logcat (`adb logcat -d | grep -i -E "smartwifi|AndroidRuntime|FATAL"`).
 - O primeiro APK assinado não atualiza por cima de uma instalação feita pelo Android Studio (a chave de depuração é outra): no seu celular, desinstale antes.
 - As senhas das redes ficam criptografadas (chave do Android Keystore) e fora do backup. Quem já tinha uma versão antiga instalada tem as senhas migradas sozinhas na primeira abertura.
 
