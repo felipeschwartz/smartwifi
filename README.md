@@ -88,4 +88,4 @@ viabilidade-tecnica-android.md   análise técnica, decisões e resultados dos t
 
 ## Licença
 
-Ainda não definida.
+Todos os direitos reservados. Veja o arquivo [LICENSE](LICENSE). O código está visível para consulta, mas não pode ser copiado, modificado nem distribuído sem autorização por escrito.
