@@ -23,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import top.felipeschwartz.smartwifi.R
 import top.felipeschwartz.smartwifi.rules.Rules
 import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
@@ -44,6 +46,7 @@ fun HomeScreen(
     onOpenSetup: () -> Unit,
     onOpenAutomation: () -> Unit,
     onOpenAdvanced: () -> Unit,
+    onOpenLanguage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -109,13 +112,13 @@ fun HomeScreen(
         if (!granted) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Faltam permissões", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.home_missing_perms), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Sem elas o app não consegue ler a rede e o sinal.",
+                        stringResource(R.string.home_missing_perms_text),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(onClick = { permissionLauncher.launch(requiredPermissions()) }) {
-                        Text("Conceder permissões")
+                        Text(stringResource(R.string.perm_grant))
                     }
                 }
             }
@@ -124,12 +127,12 @@ fun HomeScreen(
         if (!pair.isComplete) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Falta configurar as redes", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.home_setup_needed), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Informe a rede de 2,4 GHz e a de 5 GHz da sua casa para começar.",
+                        stringResource(R.string.home_setup_needed_text),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Button(onClick = onOpenSetup) { Text("Configurar redes") }
+                    Button(onClick = onOpenSetup) { Text(stringResource(R.string.home_setup_button)) }
                 }
             }
         }
@@ -139,23 +142,21 @@ fun HomeScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Atenção: rede salva no Android",
+                        stringResource(R.string.home_saved_warning_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
                     Text(
-                        "O app pediu uma troca de banda, mas o Android não usou a sugestão do app. Isso acontece " +
-                            "quando as redes \"${pair.ssid24}\" e \"${pair.ssid5}\" estão salvas no Wi-Fi do celular. " +
-                            "Esqueça as duas: Configurações > Conexões > Wi-Fi > engrenagem ao lado da rede > Esquecer.",
+                        stringResource(R.string.home_saved_warning_text, pair.ssid24, pair.ssid5),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { openWifiSettings(context) }) { Text("Abrir Wi-Fi") }
+                        Button(onClick = { openWifiSettings(context) }) { Text(stringResource(R.string.home_open_wifi)) }
                         OutlinedButton(onClick = {
                             store.savedNetworkSuspected = false
                             store.savedNetworksForgotten = true
                             suspected = false
-                        }) { Text("Já esqueci") }
+                        }) { Text(stringResource(R.string.home_already_forgot)) }
                     }
                 }
             }
@@ -165,18 +166,18 @@ fun HomeScreen(
         if (c == null || inPair == null) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Rede conectada", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.home_connected_network), style = MaterialTheme.typography.labelLarge)
                     if (c == null) {
-                        Text("Sem Wi-Fi", style = MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.home_no_wifi), style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            if (net?.via == "dados móveis") "Usando dados móveis." else "Sem conexão com a internet.",
+                            stringResource(if (net?.via == "dados móveis") R.string.home_using_mobile else R.string.home_no_internet),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     } else {
-                        Text(c.ssid ?: "(nome oculto)", style = MaterialTheme.typography.headlineSmall)
-                        Text("${c.band.label} • ${c.rssiDbm} dBm", style = MaterialTheme.typography.titleMedium)
+                        Text(c.ssid ?: stringResource(R.string.home_hidden_name), style = MaterialTheme.typography.headlineSmall)
+                        Text("${c.band.localized()} • ${c.rssiDbm} dBm", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Fora das redes configuradas: o app não interfere.",
+                            stringResource(R.string.home_outside_pair),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -186,11 +187,11 @@ fun HomeScreen(
 
         // --- O par de redes ---
         if (pair.isComplete) {
-            Text("Suas redes", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.home_your_networks), style = MaterialTheme.typography.titleMedium)
             NetworkCard(Band.GHZ_5, pair.ssid5, connection, scan, rules, net)
             NetworkCard(Band.GHZ_24, pair.ssid24, connection, scan, rules, net)
             Text(
-                "Verde: sinal bom • Amarelo: razoável • Vermelho: ruim (no 5 GHz, é quando o app passa para o 2,4 GHz).",
+                stringResource(R.string.home_legend),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -202,30 +203,33 @@ fun HomeScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Troca automática: " + if (autoOn) "ligada" else "desligada",
+                    stringResource(if (autoOn) R.string.home_auto_on else R.string.home_auto_off),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 if (autoOn && !serviceRunning) {
                     Text(
-                        "O serviço não está rodando agora. Ele é religado quando você abre o app.",
+                        stringResource(R.string.home_service_stopped),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
                 if (lastSwitch.isNotBlank()) {
-                    Text("Última troca: $lastSwitch", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.home_last_switch, lastSwitch), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
 
         OutlinedButton(onClick = onOpenAutomation, modifier = Modifier.fillMaxWidth()) {
-            Text("Ajustes da automação")
+            Text(stringResource(R.string.home_btn_automation))
         }
         OutlinedButton(onClick = onOpenSetup, modifier = Modifier.fillMaxWidth()) {
-            Text("Redes")
+            Text(stringResource(R.string.home_btn_networks))
         }
         OutlinedButton(onClick = onOpenAdvanced, modifier = Modifier.fillMaxWidth()) {
-            Text("Avançado (painel técnico e log)")
+            Text(stringResource(R.string.home_btn_advanced))
+        }
+        OutlinedButton(onClick = onOpenLanguage, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.language_button))
         }
     }
 }
@@ -247,26 +251,26 @@ private fun NetworkCard(
     Card(Modifier.fillMaxWidth(), colors = qualityCardColors(quality)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                if (current) "${band.label} • conectada agora" else band.label,
+                if (current) stringResource(R.string.card_connected_now, band.localized()) else band.localized(),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(ssid, style = MaterialTheme.typography.headlineSmall)
             if (rssi == null || quality == null) {
                 Text(
-                    "Não detectada agora (fora de alcance ou varredura antiga).",
+                    stringResource(R.string.card_not_detected),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
                 Text(
-                    "$rssi dBm • sinal ${qualityText(quality).lowercase()}",
+                    stringResource(R.string.card_signal, rssi, qualityText(quality).lowercase()),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 if (!current && seen != null) {
-                    Text("visto há ${seen.ageMs / 1000} s", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.card_seen_ago, (seen.ageMs / 1000).toInt()), style = MaterialTheme.typography.bodySmall)
                 }
                 if (band == Band.GHZ_5 && quality == Quality.BAD) {
                     Text(
-                        "Abaixo de ${rules.leave5Dbm} dBm: o app passa para o 2,4 GHz, se ele estiver disponível.",
+                        stringResource(R.string.card_below_leave, rules.leave5Dbm),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -274,21 +278,23 @@ private fun NetworkCard(
             // Detalhes só no cartão da rede em que o celular está conectado.
             if (current && connection != null) {
                 Text(
-                    "Velocidade do link: ${connection.linkSpeedMbps} Mbps",
+                    stringResource(R.string.card_link_speed, connection.linkSpeedMbps),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "Ponto de acesso: ${connection.bssid ?: "indisponível"}",
+                    stringResource(R.string.card_access_point, connection.bssid ?: stringResource(R.string.card_unavailable)),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 net?.let {
-                    val via = if (it.via == "dados móveis") "pelos dados móveis" else "pelo Wi-Fi"
+                    val via = stringResource(
+                        if (it.via == "dados móveis") R.string.card_internet_mobile else R.string.card_internet_wifi
+                    )
                     val valid = when (it.wifiValidated) {
-                        true -> " • Wi-Fi com internet validada"
-                        false -> " • Wi-Fi sem internet validada"
+                        true -> " • " + stringResource(R.string.card_validated)
+                        false -> " • " + stringResource(R.string.card_not_validated)
                         null -> ""
                     }
-                    Text("Internet saindo $via$valid", style = MaterialTheme.typography.bodyMedium)
+                    Text(via + valid, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

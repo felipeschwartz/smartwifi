@@ -20,14 +20,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import top.felipeschwartz.smartwifi.AppLog
+import top.felipeschwartz.smartwifi.R
 import top.felipeschwartz.smartwifi.analysis.Analyzer
 import top.felipeschwartz.smartwifi.analysis.AnalysisContext
 import top.felipeschwartz.smartwifi.analysis.LogParser
+import top.felipeschwartz.smartwifi.analysis.Msg
 import top.felipeschwartz.smartwifi.analysis.Param
 import top.felipeschwartz.smartwifi.analysis.RuleChange
 import top.felipeschwartz.smartwifi.analysis.RuleLimits
@@ -45,7 +48,7 @@ fun SuggestionsSection(store: PairStore) {
     var version by remember { mutableIntStateOf(0) } // muda ao aplicar/ignorar/desfazer
     var suggestions by remember { mutableStateOf<List<Suggestion>>(emptyList()) }
     var applied by remember { mutableStateOf(parseApplied(store.lastApplied)) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<Msg?>(null) }
 
     LaunchedEffect(version) {
         while (true) {
@@ -68,16 +71,16 @@ fun SuggestionsSection(store: PairStore) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Sugestões", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.sug_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "O app leu o próprio histórico e notou o seguinte. Nada muda sem você tocar em um botão.",
+                stringResource(R.string.sug_intro),
                 style = MaterialTheme.typography.bodySmall,
             )
-            message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+            message?.let { Text(it.text(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 
             applied?.let { ch ->
                 Text(
-                    "Aplicado: ${ch.param.label} ${ch.from} → ${ch.to} dBm.",
+                    stringResource(R.string.sug_applied, Msg(ch.param.labelKey).text(), ch.from, ch.to),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedButton(onClick = {
@@ -94,17 +97,17 @@ fun SuggestionsSection(store: PairStore) {
                         AppLog.add("SUGESTÃO: desfeito (${ch.param.label}: ${ch.to} → ${ch.from} dBm).")
                         version++
                     }
-                }) { Text("Desfazer") }
+                }) { Text(stringResource(R.string.sug_undo)) }
             }
 
             suggestions.forEach { s ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(s.title, style = MaterialTheme.typography.titleSmall)
-                    Text(s.reason, style = MaterialTheme.typography.bodyMedium)
+                    Text(s.title.text(), style = MaterialTheme.typography.titleSmall)
+                    Text(s.reason.text(), style = MaterialTheme.typography.bodyMedium)
                     val change = s.change
                     if (change != null) {
                         Text(
-                            "${change.param.label}: ${change.from} → ${change.to} dBm",
+                            stringResource(R.string.sug_change_line, Msg(change.param.labelKey).text(), change.from, change.to),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -123,12 +126,12 @@ fun SuggestionsSection(store: PairStore) {
                                     AppLog.add("SUGESTÃO: aplicada (${change.param.label}: ${change.from} → ${change.to} dBm).")
                                     version++
                                 }
-                            }) { Text("Aplicar") }
+                            }) { Text(stringResource(R.string.sug_apply)) }
                         }
                         OutlinedButton(onClick = {
                             store.ignoredSuggestions = store.ignoredSuggestions + s.id
                             suggestions = suggestions.filter { it.id != s.id }
-                        }) { Text(if (change != null) "Ignorar" else "Entendi") }
+                        }) { Text(stringResource(if (change != null) R.string.sug_ignore else R.string.sug_got_it)) }
                     }
                 }
             }

@@ -23,7 +23,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import top.felipeschwartz.smartwifi.AppLog
+import top.felipeschwartz.smartwifi.R
 
 /** Primeiro passo do primeiro uso: pedir as permissões, antes de cadastrar as redes. */
 @Composable
@@ -54,34 +56,28 @@ fun PermissionsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Bem-vindo ao Smart Wifi", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.perm_welcome), style = MaterialTheme.typography.headlineSmall)
         Text(
-            "O app troca sozinho entre as redes de 2,4 GHz e de 5 GHz da sua casa. " +
-                "Antes de cadastrar as redes, ele precisa de algumas permissões:",
+            stringResource(R.string.perm_intro),
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            "• Localização: o Android só deixa um app ler o nome e o sinal das redes Wi-Fi com essa " +
-                "permissão. O app não consulta o GPS nem guarda a sua posição.\n" +
-                "• Dispositivos Wi-Fi por perto: para ver as redes ao redor.\n" +
-                "• Notificações: para o aviso fixo do serviço e o lembrete depois de reiniciar o celular.",
+            stringResource(R.string.perm_list),
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            "Quando o Android perguntar, escolha a localização \"Precisa\" (não \"Aproximada\") " +
-                "e \"Durante o uso do app\".",
+            stringResource(R.string.perm_choose),
             style = MaterialTheme.typography.bodyMedium,
         )
 
         Button(
             onClick = { launcher.launch(requiredPermissions()) },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Conceder permissões") }
+        ) { Text(stringResource(R.string.perm_grant)) }
 
         if (denied) {
             Text(
-                "Faltam permissões. Sem elas o app não consegue ler as redes. Se o Android não " +
-                    "mostrar mais o pedido, abra as configurações do app e conceda lá.",
+                stringResource(R.string.perm_denied),
                 color = MaterialTheme.colorScheme.error,
             )
             OutlinedButton(
@@ -94,9 +90,9 @@ fun PermissionsScreen(
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Abrir configurações do app") }
+            ) { Text(stringResource(R.string.perm_open_settings)) }
             OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-                Text("Continuar mesmo assim")
+                Text(stringResource(R.string.perm_continue_anyway))
             }
         }
     }

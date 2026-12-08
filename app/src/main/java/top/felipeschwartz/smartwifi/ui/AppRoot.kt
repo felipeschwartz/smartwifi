@@ -13,25 +13,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import top.felipeschwartz.smartwifi.AppLog
+import top.felipeschwartz.smartwifi.i18n.LanguageStore
 import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.PairStore
 import top.felipeschwartz.smartwifi.wifi.SuggestionManager
 import top.felipeschwartz.smartwifi.wifi.WifiMonitor
 
-private enum class Screen { PERMISSIONS, SETUP, FINISH, HOME, AUTOMATION, ADVANCED }
+private enum class Screen { LANGUAGE_FIRST, PERMISSIONS, SETUP, FINISH, HOME, AUTOMATION, ADVANCED, LANGUAGE }
 
 /**
  * Envia as duas redes ao Android com preferência pelo 5 GHz (o ponto de partida do app).
  * Só faz algo se as redes estiverem cadastradas e as permissões concedidas.
- * Devolve a mensagem do Android, ou null se não pôde enviar.
+ * Devolve a mensagem do Android (no idioma do app), ou null se não pôde enviar.
  */
 internal fun applyInitialPreference(context: Context): String? {
     val pair = PairStore(context).load()
     if (!pair.isComplete || !hasAllPermissions(context)) return null
     val result = SuggestionManager(context).apply(pair, Band.GHZ_5)
     AppLog.add("Preferência inicial pelo 5 GHz: ${result.message}")
-    return result.message
+    return result.msg.resolve(context)
 }
 
 /**
@@ -46,7 +47,7 @@ internal fun refreshSuggestions(context: Context): String? {
     val prefer = if (current != null && pair.bandOf(current.ssid) == Band.GHZ_24) Band.GHZ_24 else Band.GHZ_5
     val result = SuggestionManager(context).apply(pair, prefer)
     AppLog.add("Sugestões atualizadas (preferência ${prefer.label}): ${result.message}")
-    return result.message
+    return result.msg.resolve(context)
 }
 
 /** Raiz do app: escolhe a tela e religa o serviço se a automação ficou ligada. */
@@ -61,6 +62,8 @@ fun AppRoot(modifier: Modifier = Modifier) {
         if (!store.setupDone && pair0.isComplete && store.autoEnabled) store.setupDone = true
         mutableStateOf(
             when {
+                // Primeiro uso: a escolha do idioma vem antes de tudo. Quem já usava o app fica em português.
+                LanguageStore.chosen(context) == null -> Screen.LANGUAGE_FIRST
                 store.setupDone -> Screen.HOME
                 !hasAllPermissions(context) -> Screen.PERMISSIONS
                 !pair0.isComplete -> Screen.SETUP
@@ -83,11 +86,14 @@ fun AppRoot(modifier: Modifier = Modifier) {
         }
     }
 
-    BackHandler(enabled = screen != Screen.HOME) {
+    BackHandler(enabled = screen != Screen.HOME && screen != Screen.LANGUAGE_FIRST) {
         screen = if (screen == Screen.FINISH) Screen.SETUP else Screen.HOME
     }
 
     when (screen) {
+        // Ao escolher, a tela é recriada (para aplicar o idioma) e o app segue para as permissões.
+        Screen.LANGUAGE_FIRST -> LanguageScreen(firstTime = true, onBack = { screen = Screen.PERMISSIONS }, modifier = modifier)
+        Screen.LANGUAGE -> LanguageScreen(firstTime = false, onBack = { screen = Screen.HOME }, modifier = modifier)
         Screen.PERMISSIONS -> PermissionsScreen(
             onDone = { screen = if (store.load().isComplete) afterSetup() else Screen.SETUP },
             modifier = modifier,
@@ -108,6 +114,7 @@ fun AppRoot(modifier: Modifier = Modifier) {
             onOpenSetup = { screen = Screen.SETUP },
             onOpenAutomation = { screen = Screen.AUTOMATION },
             onOpenAdvanced = { screen = Screen.ADVANCED },
+            onOpenLanguage = { screen = Screen.LANGUAGE },
             modifier = modifier,
         )
         Screen.AUTOMATION -> AutomationScreen(

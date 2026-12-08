@@ -33,7 +33,7 @@ object BootReminder {
         }
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Lembretes do Smart Wifi", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_HIGH)
         )
         val open = PendingIntent.getActivity(
             context,
@@ -43,11 +43,11 @@ object BootReminder {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_wifi)
-            .setContentTitle("Smart Wifi parado")
-            .setContentText("O celular reiniciou. Toque para abrir o app e reativar a troca automática de rede.")
+            .setContentTitle(context.getString(R.string.reminder_title))
+            .setContentText(context.getString(R.string.reminder_text))
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("O celular reiniciou. Toque para abrir o app e reativar a troca automática de rede.")
+                    .bigText(context.getString(R.string.reminder_text))
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

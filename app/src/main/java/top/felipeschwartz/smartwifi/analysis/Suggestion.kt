@@ -3,9 +3,19 @@ package top.felipeschwartz.smartwifi.analysis
 import top.felipeschwartz.smartwifi.rules.Rules
 
 /** Parâmetros que uma sugestão pode mudar. */
-enum class Param(val label: String) {
-    RETURN5("Voltar ao 5 GHz a partir de"),
-    MIN24("Só sair do 5 GHz se o 2,4 GHz estiver a partir de"),
+/** [label] é o texto em português usado no log; [labelKey] é o texto da tela, nos recursos. */
+enum class Param(val label: String, val labelKey: String) {
+    RETURN5("Voltar ao 5 GHz a partir de", "param_return5"),
+    MIN24("Só sair do 5 GHz se o 2,4 GHz estiver a partir de", "param_min24"),
+}
+
+/**
+ * Texto para o usuário: a chave de um recurso de texto ("string") e os argumentos que entram nele.
+ * O idioma é escolhido só na hora de mostrar (na tela), e os testes conferem a chave e os números.
+ * Um argumento pode ser outro [Msg].
+ */
+data class Msg(val key: String, val args: List<Any>) {
+    constructor(key: String, vararg a: Any) : this(key, a.toList())
 }
 
 /** Mudança de um parâmetro, em dBm: de [from] para [to]. */
@@ -18,8 +28,8 @@ data class RuleChange(val param: Param, val from: Int, val to: Int)
  */
 data class Suggestion(
     val id: String,
-    val title: String,
-    val reason: String,
+    val title: Msg,
+    val reason: Msg,
     val change: RuleChange? = null,
 )
 
@@ -49,13 +59,13 @@ object RuleLimits {
 
     fun clampMin24(value: Int): Int = value.coerceIn(MIN24.first, MIN24.last)
 
-    /** Devolve a mensagem do problema, ou null se os parâmetros estão dentro das faixas. */
-    fun check(r: Rules): String? = when {
-        r.leave5Dbm !in LEAVE5 -> "O limite de saída do 5 GHz precisa ficar entre ${LEAVE5.first} e ${LEAVE5.last} dBm."
-        r.return5Dbm !in RETURN5 -> "O limite de volta ao 5 GHz precisa ficar entre ${RETURN5.first} e ${RETURN5.last} dBm."
+    /** Devolve o texto do problema, ou null se os parâmetros estão dentro das faixas. */
+    fun check(r: Rules): Msg? = when {
+        r.leave5Dbm !in LEAVE5 -> Msg("limit_leave5", LEAVE5.first, LEAVE5.last)
+        r.return5Dbm !in RETURN5 -> Msg("limit_return5", RETURN5.first, RETURN5.last)
         r.return5Dbm < r.leave5Dbm + MIN_HYSTERESIS ->
-            "O limite de volta precisa ficar pelo menos $MIN_HYSTERESIS dBm acima do de saída."
-        r.min24ToLeaveDbm !in MIN24 -> "O mínimo do 2,4 GHz precisa ficar entre ${MIN24.first} e ${MIN24.last} dBm."
+            Msg("limit_hysteresis", MIN_HYSTERESIS)
+        r.min24ToLeaveDbm !in MIN24 -> Msg("limit_min24", MIN24.first, MIN24.last)
         else -> null
     }
 }

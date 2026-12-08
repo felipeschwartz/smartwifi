@@ -1,5 +1,6 @@
 package top.felipeschwartz.smartwifi.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.PowerManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,9 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import top.felipeschwartz.smartwifi.AppLog
+import top.felipeschwartz.smartwifi.R
 import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.PairStore
 
@@ -36,6 +39,8 @@ import top.felipeschwartz.smartwifi.wifi.PairStore
  * do "Wi-Fi inteligente" da Samsung. No primeiro uso ([firstTime]) é a tela intermediária que
  * termina no botão "Concluir configuração inicial"; depois, é aberta pelo painel.
  */
+// Os textos são lidos dentro de ações (toques), e trocar o idioma recria a tela: não há texto velho.
+@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun AutomationScreen(
     firstTime: Boolean,
@@ -82,11 +87,11 @@ fun AutomationScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (firstTime) "Quase pronto" else "Ajustes da automação",
+            stringResource(if (firstTime) R.string.auto_title_first else R.string.auto_title),
             style = MaterialTheme.typography.headlineSmall,
         )
         Text(
-            "Ligue a troca automática e faça os dois ajustes abaixo para ela funcionar bem no seu celular.",
+            stringResource(R.string.auto_intro),
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -98,18 +103,18 @@ fun AutomationScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Troca automática", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.auto_switch_title), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Passa para o 2,4 GHz quando o 5 GHz está fraco e volta ao 5 GHz quando melhora.",
+                            stringResource(R.string.auto_switch_desc),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     Switch(checked = autoOn, onCheckedChange = { on ->
                         if (on) {
                             if (!pair.isComplete) {
-                                message = "Configure as duas redes antes de ligar."
+                                message = context.getString(R.string.auto_msg_setup_first)
                             } else if (!granted) {
-                                message = "Conceda as permissões antes de ligar."
+                                message = context.getString(R.string.auto_msg_grant_first)
                             } else {
                                 store.autoEnabled = true
                                 autoOn = true
@@ -129,7 +134,7 @@ fun AutomationScreen(
                 message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 if (autoOn && !serviceRunning) {
                     Text(
-                        "O serviço não está rodando agora. Ele é religado quando você abre o app.",
+                        stringResource(R.string.home_service_stopped),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -140,36 +145,36 @@ fun AutomationScreen(
         // --- Ajustes para a Samsung não atrapalhar ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Para funcionar bem", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.auto_works_well), style = MaterialTheme.typography.titleMedium)
                 CheckRow(
-                    granted, "Permissões concedidas", "Conceder",
+                    granted, stringResource(R.string.auto_perm_ok), stringResource(R.string.auto_grant_short),
                     { permissionLauncher.launch(requiredPermissions()) },
                 )
                 CheckRow(
                     batteryExempt,
-                    "App sem limite de bateria (evita que a Samsung suspenda o serviço)",
-                    "Isentar",
+                    stringResource(R.string.auto_battery),
+                    stringResource(R.string.auto_exempt),
                     {
                         if (!requestBatteryExemption(context)) {
-                            message = "Não consegui abrir as configurações de bateria."
+                            message = context.getString(R.string.auto_msg_battery_fail)
                         }
                     },
                 )
                 SavedNetworksRow(
                     checked = forgot,
-                    names = if (pair.isComplete) "\"${pair.ssid24}\" e \"${pair.ssid5}\"" else "das suas duas redes",
+                    names = if (pair.isComplete) stringResource(R.string.auto_names_pair, pair.ssid24, pair.ssid5) else stringResource(R.string.auto_names_fallback),
                     onChange = {
                         forgot = it
                         store.savedNetworksForgotten = it
                         if (it) store.savedNetworkSuspected = false
                     },
                     onOpenWifi = {
-                        if (!openWifiSettings(context)) message = "Não consegui abrir as configurações de Wi-Fi."
+                        if (!openWifiSettings(context)) message = context.getString(R.string.auto_msg_wifi_fail)
                     },
                 )
                 if (suspected) {
                     Text(
-                        "O app detectou que o Android não usou a troca pedida: provavelmente ainda há uma rede salva com o mesmo nome.",
+                        stringResource(R.string.auto_suspected),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -183,14 +188,13 @@ fun AutomationScreen(
 
         if (firstTime && (!batteryExempt || !smartOff || !forgot)) {
             Text(
-                "Dica: sem esses ajustes a troca automática pode falhar. Você pode voltar aqui depois, " +
-                    "em \"Ajustes da automação\", na tela inicial.",
+                stringResource(R.string.auto_tip),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
 
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-            Text(if (firstTime) "Concluir configuração inicial" else "Voltar")
+            Text(stringResource(if (firstTime) R.string.auto_finish else R.string.back))
         }
     }
 }

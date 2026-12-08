@@ -1,5 +1,6 @@
 package top.felipeschwartz.smartwifi.ui
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,12 +28,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import top.felipeschwartz.smartwifi.AppLog
+import top.felipeschwartz.smartwifi.R
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.NetworkPair
 import top.felipeschwartz.smartwifi.wifi.PairStore
@@ -50,6 +53,8 @@ private data class Edit(val band: Band, val field: Field)
  * - **Depois de salvas**: mostra só os nomes. As senhas **nunca são mostradas de novo**, nem
  *   escondidas em campo: para trocar uma, o usuário usa "Mudar a senha" e digita a nova.
  */
+// Os textos são lidos dentro de ações (toques), e trocar o idioma recria a tela: não há texto velho.
+@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun SetupScreen(
     onDone: () -> Unit,
@@ -93,20 +98,20 @@ fun SetupScreen(
     /** Texto mostrado depois de enviar as redes ao Android. */
     fun resultText(result: String?, firstUse: Boolean): String =
         if (result != null) {
-            (if (firstUse) "Preferência pelo 5 GHz enviada ao Android: " else "Enviado ao Android: ") + result +
-                " Se o Android pedir autorização para o app sugerir redes, aceite." +
-                (if (firstUse) "" else " O celular pode reconectar em alguns segundos.")
+            context.getString(if (firstUse) R.string.setup_sent_first else R.string.setup_sent, result) +
+                " " + context.getString(R.string.setup_accept) +
+                (if (firstUse) "" else " " + context.getString(R.string.setup_reconnect))
         } else {
-            "Elas serão enviadas ao Android quando as permissões estiverem concedidas."
+            context.getString(R.string.setup_pending)
         }
 
     /** Grava a mudança de um nome ou de uma senha. Devolve a mensagem de erro, ou null se deu certo. */
-    fun commit(newPair: NetworkPair, what: String): String? {
-        val problem = validatePair(newPair)
+    fun commit(newPair: NetworkPair, what: String, whatLog: String): String? {
+        val problem = validatePair(context, newPair)
         if (problem != null) return problem
-        if (!store.save(newPair)) return "Não consegui proteger as senhas neste aparelho. Tente de novo."
+        if (!store.save(newPair)) return context.getString(R.string.setup_cant_protect)
         pair = newPair
-        AppLog.add("Redes atualizadas ($what): ${newPair.ssid24} / ${newPair.ssid5}")
+        AppLog.add("Redes atualizadas ($whatLog): ${newPair.ssid24} / ${newPair.ssid5}")
         val result = refreshSuggestions(context)
         savedMessage = "$what. " + resultText(result, firstUse = false)
         saveCount++
@@ -121,23 +126,21 @@ fun SetupScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Suas redes", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineSmall)
 
         if (managing) {
             Text(
-                "Por segurança, as senhas salvas não são mostradas. Para trocar o nome ou a senha de " +
-                    "uma rede, use os botões abaixo. Se mudar o nome, digite exatamente como aparece " +
-                    "no Wi-Fi: maiúsculas e minúsculas contam.",
+                stringResource(R.string.setup_manage_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
             ManageCard(
-                title = "Rede de 2,4 GHz",
+                title = stringResource(R.string.setup_net_24),
                 ssid = pair.ssid24,
                 onChangeName = { edit = Edit(Band.GHZ_24, Field.NAME) },
                 onChangePassword = { edit = Edit(Band.GHZ_24, Field.PASSWORD) },
             )
             ManageCard(
-                title = "Rede de 5 GHz",
+                title = stringResource(R.string.setup_net_5),
                 ssid = pair.ssid5,
                 onChangeName = { edit = Edit(Band.GHZ_5, Field.NAME) },
                 onChangePassword = { edit = Edit(Band.GHZ_5, Field.PASSWORD) },
@@ -152,14 +155,11 @@ fun SetupScreen(
             }
         } else {
             Text(
-                "Informe a rede de 2,4 GHz e a de 5 GHz da sua casa. Elas precisam ter nomes diferentes " +
-                    "(por exemplo \"casa\" e \"casa5G\"). Digite exatamente como aparecem no Wi-Fi: " +
-                    "maiúsculas e minúsculas contam. Para não errar o nome, conecte o celular à rede e " +
-                    "toque em \"Usar atual\", dentro do campo. A senha de cada rede precisa ser WPA2.",
+                stringResource(R.string.setup_first_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
             NetworkFields(
-                title = "Rede de 2,4 GHz",
+                title = stringResource(R.string.setup_net_24),
                 ssid = ssid24,
                 onSsid = { ssid24 = it },
                 pass = pass24,
@@ -172,12 +172,12 @@ fun SetupScreen(
                         ssid24 = name
                         error = null
                     } else {
-                        error = "Não consegui ler o nome da rede conectada. Conecte o celular a essa rede e confira as permissões."
+                        error = context.getString(R.string.setup_cant_read_name)
                     }
                 },
             )
             NetworkFields(
-                title = "Rede de 5 GHz",
+                title = stringResource(R.string.setup_net_5),
                 ssid = ssid5,
                 onSsid = { ssid5 = it },
                 pass = pass5,
@@ -190,7 +190,7 @@ fun SetupScreen(
                         ssid5 = name
                         error = null
                     } else {
-                        error = "Não consegui ler o nome da rede conectada. Conecte o celular a essa rede e confira as permissões."
+                        error = context.getString(R.string.setup_cant_read_name)
                     }
                 },
             )
@@ -200,22 +200,22 @@ fun SetupScreen(
             Button(
                 onClick = {
                     val p = NetworkPair(ssid24.trim(), pass24, ssid5.trim(), pass5)
-                    val problem = validatePair(p)
+                    val problem = validatePair(context, p)
                     error = problem
                     if (problem == null) {
                         val stored = store.save(p)
                         if (!stored) {
-                            error = "Não consegui proteger as senhas neste aparelho. Tente de novo."
+                            error = context.getString(R.string.setup_cant_protect)
                         } else {
                             AppLog.add("Redes salvas: ${p.ssid24} / ${p.ssid5}")
                             val result = applyInitialPreference(context)
-                            savedMessage = "Redes salvas. " + resultText(result, firstUse = true)
+                            savedMessage = context.getString(R.string.setup_saved_prefix, resultText(result, firstUse = true))
                             saveCount++
                         }
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (savedMessage == null) "Salvar" else "Salvar de novo") }
+            ) { Text(stringResource(if (savedMessage == null) R.string.setup_save else R.string.setup_save_again)) }
             savedMessage?.let {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -223,12 +223,12 @@ fun SetupScreen(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(it, style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Continuar") }
+                        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_continue)) }
                     }
                 }
             }
         }
-        OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Voltar") }
+        OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.back)) }
 
         // Folga no fim, para o último botão poder subir acima do teclado.
         Spacer(Modifier.height(24.dp))
@@ -237,10 +237,10 @@ fun SetupScreen(
     // Janela para mudar o nome ou a senha de uma das redes.
     edit?.let { e ->
         val isName = e.field == Field.NAME
-        val bandLabel = if (e.band == Band.GHZ_24) "2,4 GHz" else "5 GHz"
+        val bandLabel = e.band.localized()
         EditTextDialog(
-            title = if (isName) "Mudar o nome da rede de $bandLabel" else "Mudar a senha da rede de $bandLabel",
-            label = if (isName) "Novo nome" else "Nova senha (8 a 63 caracteres)",
+            title = stringResource(if (isName) R.string.setup_change_name_title else R.string.setup_change_pass_title, bandLabel),
+            label = stringResource(if (isName) R.string.setup_new_name else R.string.setup_new_pass),
             initial = if (isName) (if (e.band == Band.GHZ_24) pair.ssid24 else pair.ssid5) else "",
             secret = !isName,
             onUseCurrent = if (isName) ({ currentNetworkName() }) else null,
@@ -251,8 +251,12 @@ fun SetupScreen(
                     isName -> pair.copy(ssid5 = value)
                     else -> pair.copy(pass5 = value)
                 }
-                val what = if (isName) "Nome da rede de $bandLabel atualizado" else "Senha da rede de $bandLabel atualizada"
-                val problem = commit(newPair, what)
+                val what = context.getString(
+                    if (isName) R.string.setup_name_updated else R.string.setup_pass_updated, bandLabel
+                )
+                val whatLog = (if (isName) "Nome da rede de " else "Senha da rede de ") + e.band.label +
+                    (if (isName) " atualizado" else " atualizada")
+                val problem = commit(newPair, what, whatLog)
                 if (problem == null) edit = null
                 problem
             },
@@ -272,10 +276,10 @@ private fun ManageCard(
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text("Nome: $ssid", style = MaterialTheme.typography.bodyLarge)
-            Text("Senha: salva e oculta", style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onChangeName, modifier = Modifier.fillMaxWidth()) { Text("Mudar o nome da rede") }
-            Button(onClick = onChangePassword, modifier = Modifier.fillMaxWidth()) { Text("Mudar a senha") }
+            Text(stringResource(R.string.setup_name_label, ssid), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.setup_pass_hidden), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onChangeName, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_btn_change_name)) }
+            Button(onClick = onChangePassword, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.setup_btn_change_pass)) }
         }
     }
 }
@@ -298,6 +302,7 @@ private fun EditTextDialog(
     var text by remember { mutableStateOf(initial) }
     var show by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val noNameMsg = stringResource(R.string.setup_cant_read_name)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -317,7 +322,7 @@ private fun EditTextDialog(
                     keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
                     trailingIcon = {
                         if (secret) {
-                            TextButton(onClick = { show = !show }) { Text(if (show) "Ocultar" else "Mostrar") }
+                            TextButton(onClick = { show = !show }) { Text(stringResource(if (show) R.string.setup_hide else R.string.setup_show)) }
                         } else if (onUseCurrent != null) {
                             TextButton(onClick = {
                                 val name = onUseCurrent()
@@ -325,9 +330,9 @@ private fun EditTextDialog(
                                     text = name
                                     error = null
                                 } else {
-                                    error = "Não consegui ler o nome da rede conectada. Conecte o celular a essa rede e confira as permissões."
+                                    error = noNameMsg
                                 }
-                            }) { Text("Usar atual") }
+                            }) { Text(stringResource(R.string.setup_use_current)) }
                         }
                     },
                 )
@@ -339,9 +344,9 @@ private fun EditTextDialog(
                 // Senha: não remove espaços. Nome: remove os das pontas.
                 val problem = onConfirm(if (secret) text else text.trim())
                 if (problem != null) error = problem
-            }) { Text("Salvar") }
+            }) { Text(stringResource(R.string.setup_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.setup_cancel)) } },
     )
 }
 
@@ -363,23 +368,23 @@ private fun NetworkFields(
             OutlinedTextField(
                 value = ssid,
                 onValueChange = onSsid,
-                label = { Text("Nome da rede") },
+                label = { Text(stringResource(R.string.setup_field_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
-                    TextButton(onClick = onUseCurrent) { Text("Usar atual") }
+                    TextButton(onClick = onUseCurrent) { Text(stringResource(R.string.setup_use_current)) }
                 },
             )
             OutlinedTextField(
                 value = pass,
                 onValueChange = onPass,
-                label = { Text("Senha") },
+                label = { Text(stringResource(R.string.setup_field_pass)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
-                    TextButton(onClick = onToggleShow) { Text(if (showPass) "Ocultar" else "Mostrar") }
+                    TextButton(onClick = onToggleShow) { Text(stringResource(if (showPass) R.string.setup_hide else R.string.setup_show)) }
                 },
             )
         }
