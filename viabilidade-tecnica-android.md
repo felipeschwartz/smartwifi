@@ -244,6 +244,183 @@ Condições: serviço em segundo plano ligado, app fechado e isento da otimizaç
 * **Implementado em resposta (ainda não testado)**: (1) na tela intermediária do primeiro uso, um item com a explicação, o caminho (Configurações > Conexões > Wi-Fi > engrenagem > Esquecer), um botão que abre as configurações de Wi-Fi e uma confirmação; (2) detecção no serviço: depois de pedir uma troca, se em 30 s não chegar o evento de conexão por sugestão, o app registra `AVISO: ...` e mostra no painel o cartão "Atenção: rede salva no Android", com os botões "Abrir Wi-Fi" e "Já esqueci"; o aviso some quando um evento de sugestão chega.
 * **Se o teste mostrar interferência**: acrescentar ao primeiro uso um passo com instruções e um botão que abre as configurações de Wi-Fi para esquecer as redes, e um aviso no painel quando a detecção acima disparar.
 
+### Teste de rotina de 24 h 51 min no Galaxy S23 Ultra (02/12 13:43 a 03/12 14:34, versão anterior do app)
+
+Versão com serviço e log de rede, sem as telas novas nem o aviso de rede salva. Limiares ajustados pelo usuário neste aparelho: saída do 5 GHz abaixo de -85 dBm, volta a partir de -75 dBm (esperas de 6 s). Log de 428 linhas.
+
+* **O serviço não foi encerrado**: nenhuma linha `PROCESSO:` no período, nenhum erro. 84 sessões de tela ligada (255,9 min), 4 delas com menos de 6 s.
+* **4 trocas automáticas**: 22:20:11 saída do 5 GHz (-87 dBm), 05:43:32 volta (-60 dBm), 12:46:46 saída (-87 dBm), 12:56:17 volta (-61 dBm). Duas voltas e duas saídas, sem alternância entre as bandas.
+* **Tempo entre a decisão e a conexão por sugestão**: 4 s nas duas voltas; 34 s na primeira saída (a tela apagou 2 s depois da desconexão e a conexão veio 6 s depois da tela ligar de novo); 224 s na segunda saída (5 GHz a -87 dBm, usuário longe; só conectou no 2,4 GHz, a -45 dBm, depois de se aproximar do roteador).
+* **Chegada em casa**: às 11:01:44, com a tela apagada, o próprio Android conectou por uma sugestão do app direto no 5 GHz (-38 dBm), sem nenhuma decisão do app.
+* **Validação da internet depois de conectar**: mediana de 3 s (33 conexões), máximo de 44 s (2,4 GHz a -74 dBm, link de 6 Mbps).
+* **Reconexões repetidas à noite, a investigar**: 26 ciclos de "Wi-Fi desconectado, dados móveis, reconexão por sugestão" entre 23:00:12 e 00:22:33 (82 min), todos com a tela apagada, na rede 2,4 GHz a -69 a -74 dBm (link de 6 Mbps no começo, 78 Mbps depois). Intervalo entre desconexões: mínimo 47 s, mediana 128 s, máximo 604 s. Cada reconexão voltou em 2 a 10 s pela sugestão do app. Depois disso, 5 h 21 min sem nenhuma desconexão (00:22 a 05:43). O app não decidiu nada nesse período (tela apagada). Causa desconhecida: sinal marginal no 2,4 GHz, direcionamento da mesh, economia de energia do aparelho ou interferência. Comparar com os logs do S21 FE e do S26 da mesma noite separa "roteador/mesh" (se também caíram) de "aparelho ou posição" (se só o S23 caiu).
+* Os limiares do S23 (-85/-75) mostram que o ajuste por aparelho importa: com o 5 GHz a -87 dBm o link ainda era de 175 Mbps.
+
+### Teste de rotina no Galaxy S26 e comparação com o S23 Ultra (02/12 15:08 a 03/12 14:44)
+
+Versão nova do app (telas novas, aviso de rede salva, lembrete de reinício) no S26; limiares padrão (-75 e -65 dBm). Log de 304 linhas, 37 sessões de tela ligada (227,1 min).
+
+* **Primeiro uso validado**: às 15:11:33 o app enviou a "preferência inicial pelo 5 GHz"; entre 15:12:29 e 15:12:43 o usuário esqueceu as redes salvas (primeiro o celular caiu para o 2,4 GHz sem evento de sugestão, isto é, por uma rede salva; depois conectou no 5 GHz por uma sugestão do app). Nenhuma linha `AVISO:` de rede salva.
+* **5 trocas automáticas, todas bem-sucedidas**: saídas do 5 GHz às 17:13:11 (-84 dBm), 21:23:37 (-84 dBm) e 11:39:25 (-77 dBm); voltas às 18:00:08 (-40 dBm) e 12:46:31 (-41 dBm). Conexão por sugestão 3 a 14 s depois da decisão (14 s na primeira, 3 a 5 s nas outras); a decisão saiu 6 a 11 s depois de ligar a tela.
+* **O processo foi encerrado uma vez**: linha `PROCESSO:` às 21:43:45, com a tela apagada desde 21:25:55 e sem nenhuma abertura do app (não há "religando o serviço"). O Android encerrou o processo entre 21:34:47 e 21:43:45 e **reiniciou o serviço sozinho** (`START_STICKY`) em no máximo 9 min; o serviço voltou a registrar e a decidir normalmente depois (EVENTOs às 23:00, 11:01, 11:39, 12:46). No S23 não houve nenhum encerramento em 24 h 51 min. A verificar se o S26 estava isento da otimização de bateria.
+* **Quedas do Wi-Fi acontecem na rede de 2,4 GHz, e nos dois aparelhos**: das desconexões com o aparelho no 2,4 GHz, S23 28 e S26 22; no 5 GHz só 3 (S23) e 4 (S26), explicadas pelas decisões do app e pela saída de casa. Na noite de 22:30 a 01:00, o S23 (sinal -69 a -74 dBm, link de 6 a 78 Mbps) teve 26 quedas e o S26 (sinal -59 a -61 dBm, link de 78 Mbps) teve 7; **3 das 7 quedas do S26 caíram a até 7 s de uma queda do S23** (23:00:05 e 23:00:12; 23:08:56 e 23:08:58; 00:06:42 e 00:06:43). À tarde (17:13 a 17:56) o S26, no 2,4 GHz a -55 a -66 dBm com a tela ligada, teve 12 quedas, enquanto o S23, no 5 GHz, teve 0. Conclusão provisória: a rede de 2,4 GHz do roteador/mesh é instável em rajadas, independentemente do aparelho; o sinal fraco do S23 provavelmente aumenta o número de quedas, mas não é a única causa. Cada reconexão voltou em 2 a 10 s por uma sugestão do app.
+* **Internet saindo para os dados móveis sem queda do Wi-Fi**: S23 1 vez, S26 14 vezes (12 delas entre 17:14 e 17:53, cada uma seguida, uns 15 s depois, de queda e reconexão). Compatível com o "Wi-Fi inteligente" da Samsung ainda ligado no S26 (no S23 estava desativado). A confirmar com o usuário.
+* Chegada em casa: às 11:01:40, com a tela apagada, o Android conectou por uma sugestão do app direto no 5 GHz (-72 dBm, nó mais distante), como no S23.
+* **Os dois nós da mesh**: o roteador informado pelo usuário é um Huawei WS5200 V3, cujos rádios aparecem nos logs com o prefixo de endereço `80:cf:a2:34:06` (`:f4` no 2,4 GHz e `:f8` no 5 GHz). O outro nó tem o prefixo `88:8e:68:c8:fa` (`:74` no 2,4 GHz e `:78` no 5 GHz). O roteador é gerenciado pela operadora, e o usuário não consegue ver as configurações dele.
+* **As quedas do 2,4 GHz se concentram num dos nós**: contando a banda e o nó em que o aparelho estava ao cair, 48 das 50 quedas no 2,4 GHz foram no nó `88:8e:68:c8:fa:74` (S23: 28; S26: 20) e só 2 no Huawei (`80:cf:a2:34:06:f4`, ambas no S26). No 5 GHz as 7 quedas (S23: 3; S26: 4) foram explicadas por decisões do app e pela saída de casa.
+* **Alternância entre os dois nós no 2,4 GHz (S26, 17:20 a 17:48)**: 12 trocas de ponto de acesso em 28 min, a cada uns 2 min, sempre com sinais parecidos (-55 a -66 dBm nos dois). No total, o S26 trocou de nó 22 vezes no 2,4 GHz e 8 no 5 GHz; o S23, 6 e 5. Hipótese a investigar: dois nós com o mesmo nome e sinal parecido no 2,4 GHz fazem o aparelho alternar entre eles, e cada troca pode derrubar a conexão por instantes.
+* **Topologia informada pelo usuário**: o nó principal (`88:8e:68:c8:fa:…`) fica na sala e está ligado por cabo ao computador; o Huawei WS5200 V3 (`80:cf:a2:34:06:…`) fica no escritório e se liga ao principal pela própria rede Wi-Fi (o cabo não chega lá). O quarto, onde o S23 passa a noite, recebe sinal fraco e quase não usa internet. A página de login em `192.168.3.1` se identifica como "HUAWEI WiFi AX2S" e pede a senha do roteador (não disponível ao usuário): o painel de configuração continua inacessível. Atenção: o botão de reset do equipamento (ou "esqueci a senha") restaura a fábrica e pode derrubar a configuração feita pela operadora.
+* Sem acesso ao roteador, o que dá para fazer é pedir à operadora que verifique o canal e a largura do 2,4 GHz e as interferências, levando os horários das quedas, e acompanhar se ela muda algo.
+* Bateria (informado pelo usuário, 03/12, tela de consumo da Samsung): nenhum impacto percebido. S23 Ultra: 0,3% do consumo em 02/12 e em 03/12 (o app rodando em segundo plano com a tela ligada por ~4 h por dia, sem uso manual). S21 FE: o app não aparece na lista de consumo nos dois dias. S26: ainda será conferido. Comparação: no primeiro dia de testes no S23 (01/12, com muito uso manual do app aberto) foram 1,3%.
+* **S21 FE (controle, versão nova; 02/12 15:26 a 03/12 15:15, 23 h 48 min)**: o aparelho ficou perto do roteador, no 5 GHz a -42 a -47 dBm. Depois da configuração inicial (às 15:28:15 o usuário esqueceu as redes salvas e às 15:28:18 o aparelho conectou no 5 GHz por uma sugestão do app, link de 1134 Mbps), o log não tem **nenhuma linha de rede, de queda ou de troca** em quase 24 h: conexão estável, sem desconexões, sem trocas de nó, sem `AVISO:` e sem nenhum encerramento do processo (uma única linha `PROCESSO:`, a do início). Só 6 sessões de tela ligada concluídas, somando uns 5 min de tela, ou seja, o aparelho quase não foi usado, o que torna o consumo de bateria dele (não aparece na lista) pouco informativo. Serve de controle: no 5 GHz, perto do roteador, não há quedas, o que reforça que as quedas do S23 e do S26 estão ligadas à rede de 2,4 GHz do nó da sala.
+* Bateria do S26 (informado pelo usuário, tela de consumo da Samsung): 0,3% em 02/12 e, em 03/12, o app não aparece na lista. Os três aparelhos ficam, portanto, em 0,3% ou menos por dia com o serviço rodando em segundo plano.
+* Falta: a conferência no roteador/mesh (a operadora controla o painel).
+
+### Senhas criptografadas (03/12/2026; ainda não testado no aparelho)
+
+* **Antes**: as senhas das duas redes ficavam em texto puro no arquivo de preferências do app. Além disso, o `backup_rules.xml` e o `data_extraction_rules.xml` eram os modelos padrão (tudo comentado) e o app tem `allowBackup="true"`, então, com o backup do Google ligado, esse arquivo, com as senhas em texto puro, podia ir para o backup na nuvem. Backups já feitos antes desta mudança não podem ser apagados pelo app.
+* **Agora**: as senhas são criptografadas com AES-256-GCM (IV aleatório a cada gravação; o nome do campo é autenticado junto) usando uma chave do **Android Keystore** (não exportável, sem exigir desbloqueio da tela, para o serviço em segundo plano poder ler). O arquivo das redes foi **excluído do backup** (nuvem e transferência entre aparelhos).
+* **Migração**: na primeira leitura, as senhas antigas em texto puro são criptografadas e o texto puro é apagado; se a migração falhar, o texto antigo continua funcionando e a migração é tentada de novo. Se a gravação não conseguir criptografar, nada é gravado em texto puro e a tela avisa.
+* **Se a chave se perder** (por exemplo, aparelho restaurado ou chave removida), as senhas não podem ser decifradas: a rede passa a contar como "não configurada" (`isComplete` agora também exige as duas senhas) e o app pede o cadastro de novo.
+* Testes na JVM (9, passando): ida e volta, texto com acentos e símbolos, IV diferente a cada cifragem, o texto cifrado não contém a senha, dado de outro campo recusado, chave diferente recusada, dado adulterado recusado, entradas inválidas não derrubam o app. A parte do Keystore, da migração e da integração com as telas só roda no aparelho e ainda não foi testada.
+* O que não muda: a senha aparece em memória enquanto o app a usa e na tela de redes (botão Mostrar). Quem tiver acesso ao celular desbloqueado e ao app aberto vê as senhas.
+
+### Tela Redes: senhas ocultas e botões para mudar (03/12/2026, pedido do usuário; ainda não testado)
+
+* Antes, a tela Redes carregava as senhas salvas nos campos e o botão "Mostrar" as revelava.
+* Agora, no primeiro uso a tela é um formulário (as senhas começam vazias, nunca carregadas do armazenamento). Com as redes já completas, a tela mostra só os nomes, a linha "Senha: salva e oculta" e, por rede, os botões **Mudar o nome da rede** e **Mudar a senha**, que abrem uma janela com um campo (o "Mostrar" da janela revela apenas o que foi digitado agora). A senha salva não é exibida em nenhum lugar desta tela.
+* Ao salvar uma mudança, o app valida (nomes diferentes, senha de 8 a 63 caracteres), grava com criptografia e reenvia as sugestões ao Android mantendo a banda preferida do momento (2,4 GHz se o celular está conectado nela, senão 5 GHz).
+* A tela Avançado deixou de ter campos de nome e senha das redes: mostra só os nomes, "Senhas: salvas e ocultas" e um botão que abre a tela Redes, onde é feita toda a edição. As ferramentas de teste do Avançado (priorizar, remover e listar sugestões) usam as redes já salvas, sem regravá-las.
+
+### Teste de 3 dias e 14 h no Galaxy S23 Ultra, versão com detecção de rede salva (03/12 18:01 a 07/12 08:23)
+
+Limiares do aparelho: saída do 5 GHz abaixo de -85 dBm e volta a partir de -75 dBm (esperas de 6 s). Log de 955 linhas, 257 sessões de tela ligada (14,1 h no total, 36 com menos de 6 s). Sem erros.
+
+* **Uma única linha `PROCESSO:`** (04/12 23:19:36, 35 min depois de a tela apagar): o Android encerrou o processo e o serviço voltou sozinho (`START_STICKY`), como no S26. Um encerramento em 86 h.
+* **12 trocas automáticas** (4 saídas do 5 GHz, 8 voltas): 9 conectaram por sugestão em até 6 s; as outras 3 (1220 s, 439 s e 52 s) coincidem com o usuário estar longe ou sem alcance e só reconectar ao se aproximar do roteador (reconexão a -28, -34 e -49 dBm).
+* **Todas as 3 linhas `AVISO:` de rede salva foram alarmes falsos**: nos três casos o Android acabou conectando por uma sugestão do app ("as sugestões voltaram a ser usadas"). A detecção contava os 30 s em tempo corrido, mesmo com a tela apagada e sem Wi-Fi. Corrigido: só conclui algo quando o celular está conectado a uma rede do par, e a espera conta só com a tela ligada.
+* **Quedas espontâneas** (28 de 40; as outras 12 foram causadas pela própria decisão do app): 16 no 2,4 GHz do nó da sala (A), 4 no 2,4 GHz do Huawei (H), 5 no 5 GHz do nó A, 3 no 5 GHz do H. Concentradas em rajadas no fim da noite: 03/12 22:42 a 23:58 (15 quedas no 2,4 GHz) e 06/12 21:48 a 22:24 (6 quedas); as demais são isoladas, no 5 GHz com sinal bom, e coincidem com o usuário sair de casa (depois, 77 e 85 min sem Wi-Fi). Com o log de 02/12 (S23 e S26), as rajadas no 2,4 GHz já aparecem em 3 noites diferentes, entre 21:48 e 00:22; nas noites de 04/12 e 05/12 não houve rajada.
+* **Tempo por estado do Wi-Fi** (82,5 h): 5 GHz 56%, 2,4 GHz 38%, sem Wi-Fi 5% (4,4 h, quase tudo com o usuário fora de casa).
+* **Internet sem validação por mais de 30 s**: 4 vezes, todas dentro da rajada de 03/12 (116 s, 31 s, 35 s e 48 s).
+* **Volta ao 5 GHz com sinal fraco**: a volta de 05/12 14:56 (5 GHz visto a -66 dBm) não foi para o 5 GHz: o Android reconectou no 2,4 GHz (-53 dBm); o app pediu de novo às 15:00 (5 GHz a -49 dBm) e deu certo. As outras 7 voltas foram feitas com o 5 GHz a -42 a -58 dBm e deram certo em 4 a 7 s. O limite de volta de -75 dBm deste aparelho é mais baixo do que o que o Android aceita; o padrão de -65 dBm evitaria essa tentativa.
+* **Saída do 5 GHz sem 2,4 GHz disponível**: nas saídas de 04/12 14:59 e 05/12 10:15 (5 GHz a -86 dBm, o que ainda funcionava), o celular ficou 20 min e 7 min sem Wi-Fi até o usuário chegar perto do roteador. O app não confere se o 2,4 GHz está visível antes de sair. Proposta: só sair se uma varredura recente mostrar o 2,4 GHz do par com sinal aceitável (por exemplo -80 dBm ou mais).
+
+### Só sair do 5 GHz se o 2,4 GHz estiver disponível (07/12/2026; ainda não testado no aparelho)
+
+* Motivo: no log de 3 dias do S23 Ultra, duas saídas do 5 GHz (5 GHz a -86 dBm, ainda funcionando) deixaram o celular 20 min e 7 min sem Wi-Fi, porque o 2,4 GHz do par não estava ao alcance.
+* Regra nova: ao completar a espera de saída, o decisor consulta o melhor sinal recente do 2,4 GHz do par na varredura (resultados de até 60 s). Se ele não apareceu, ou apareceu abaixo do mínimo (padrão -80 dBm, ajustável no Avançado), o app **fica no 5 GHz**, registra uma vez por episódio `AUTO: 5 GHz a ... dBm (limite ...), mas o 2,4 GHz não apareceu na varredura (mínimo -80): ficando no 5 GHz` e mantém a espera: se o 2,4 GHz aparecer depois, sai na hora. A volta ao 5 GHz não depende dessa conferência. A decisão de sair passa a registrar também o sinal do 2,4 GHz visto.
+* Testes na JVM: 18 do decisor (7 novos: 2,4 GHz ausente, fraco demais, aviso uma vez por episódio, saída imediata quando o 2,4 GHz aparece, exatamente no mínimo, mínimo personalizado, volta ao 5 GHz sem a conferência) e 9 da criptografia, todos passando. A integração com o serviço e a tela só roda no aparelho.
+* Limite conhecido: a conferência depende de uma varredura recente. Com a varredura limitada pelo Android ou sem resultado fresco do 2,4 GHz, o app fica no 5 GHz até aparecer um resultado.
+
+## Ideias futuras
+
+Nada desta seção foi implementado. São ideias discutidas, com o que se sabe e o que falta decidir. Foram pensadas para uma eventual publicação na Play Store, mas as duas primeiras valem também para uso pessoal.
+
+### 1. IA para avaliar o desempenho e sugerir parâmetros
+
+**Objetivo:** olhar o comportamento do app ao longo dos dias (trocas, quedas, sinal, tempo de reconexão) e sugerir ajustes dos limites ao usuário, com explicação. É o que foi feito à mão nas análises dos logs deste documento: por exemplo, perceber que a volta ao 5 GHz a -66 dBm falha e a -58 dBm dá certo, ou que duas saídas deixaram o celular sem Wi-Fi.
+
+**Princípios**
+* Nada é aplicado sozinho: o usuário vê "antes e depois" e confirma.
+* Todo valor sugerido é validado e limitado antes de entrar (veja as faixas abaixo), venha ele de uma regra do app ou de uma IA.
+* A promessa atual de privacidade é "o app não tem permissão de internet". Qualquer caminho que a mude é uma decisão à parte.
+
+#### Etapa A: análise dentro do app, sem IA (implementada)
+
+**Estado da implementação:** em vez de gravar eventos JSON novos, o analisador lê o próprio arquivo de log de texto (`analysis/LogParser.kt`, `Events.kt`, `Analyzer.kt`). Implementadas as regras 1 a 5 abaixo (a 6 ficou de fora: o log não registra o link a cada sinal fraco em quantidade suficiente) e a regra 3 sem separar por hora do dia ou nó, só detectando rajadas de quedas. Cartão "Sugestões" na tela inicial (`ui/SuggestionsSection.kt`) só aparece quando há algo; Aplicar/Ignorar/Desfazer; valores limitados às faixas de `RuleLimits`. Cobertura: 26 testes JVM em `AnalyzerTest`. A parte de tela (Compose) não foi compilada no ambiente de desenvolvimento: precisa de teste no Android Studio e no aparelho.
+
+Sem nova permissão, funciona offline e pode ser testada na JVM, inclusive com os logs reais dos três aparelhos como exemplos (depois de anonimizados).
+
+* **Eventos estruturados** gravados junto com o log de texto (uma linha de JSON por evento), por exemplo:
+  * `decisao`: hora, tipo (saída ou volta), sinal do 5 GHz, sinal do 2,4 GHz visto, link, há quantos segundos a tela estava ligada.
+  * `conexao`: hora, banda, nó (rótulo local, sem endereço), sinal, link, em quantos segundos a internet foi validada.
+  * `queda`: hora, banda, nó, sinal, causa (decisão do app ou espontânea).
+  * `servico`: hora e motivo do início (usuário, reinício automático do Android, depois do boot).
+* **Regras do analisador**, todas já observadas nos logs:
+  1. *Volta que falha por sinal fraco:* se as voltas tentadas abaixo de certo sinal do 5 GHz quase sempre falham, sugerir subir o limite de volta (observado: -66 dBm falhou; de -42 a -58 dBm deu certo).
+  2. *Saída que deixa sem Wi-Fi:* se saídas do 5 GHz foram seguidas de muito tempo sem Wi-Fi, sugerir ativar ou subir o mínimo do 2,4 GHz (a regra do mínimo já existe).
+  3. *Rajadas de quedas por hora do dia e por nó:* mostrar "o 2,4 GHz do nó X cai entre 21h e 00h" e sugerir falar com a operadora (observado: 48 de 50 quedas no 2,4 GHz do nó da sala).
+  4. *Internet indo para os dados móveis sem queda do Wi-Fi:* lembrar de desativar o "Wi-Fi inteligente" da Samsung.
+  5. *Serviço encerrado várias vezes:* lembrar de conferir a isenção da bateria.
+  6. *5 GHz com link ainda alto em sinal fraco:* sugerir limite de saída mais baixo, por aparelho (observado: no S23 Ultra, a -87 dBm o link era de 175 Mbps; o limite de -85 dBm foi ajustado à mão).
+* **Tela:** um cartão "Sugestões", cada uma com o motivo em uma frase, os valores "antes → depois" e os botões Aplicar e Ignorar; o valor anterior fica guardado para desfazer.
+* **Limite:** só encontra o que foi programado para procurar. Com poucos eventos por dia, a estatística é simples e há risco de tirar conclusões de poucas amostras, então cada regra precisa de um número mínimo de eventos.
+
+#### Etapa B: relatório para o usuário levar à IA que ele já usa
+
+Fecha o ciclo com IA sem mudar a privacidade do app e sem custo para o desenvolvedor: o app **gera o relatório**, o usuário o **compartilha pelo menu do Android** para o aplicativo de IA que ele já tem (com a conta e o plano dele), e **cola de volta** uma resposta num formato fixo, que o app valida.
+
+* **Relatório (texto simples), resumido e anonimizado**, sem senhas, nomes de rede nem endereços dos roteadores (os nós viram "nó 1" e "nó 2", mapeados só no aparelho). Exemplo do formato:
+
+```
+SMARTWIFI-RELATORIO v1
+periodo: 7 dias | android: 15
+parametros: saida5=-75 volta5=-65 espera_saida_s=6 espera_volta_s=6 min24=-80 intervalo_s=60
+tempo_por_estado: 5GHz=56% 2,4GHz=38% sem_wifi=5%
+trocas: total=12 saidas=4 voltas=8
+voltas_por_sinal_5GHz: [-50,-41]=5/5 ok | [-60,-51]=4/4 ok | [-70,-61]=0/1 ok
+saidas: 4 | com mais de 5 min sem Wi-Fi depois: 2
+conexao_apos_decisao_s: mediana=5 p90=439 max=1220
+quedas_espontaneas: 28 | 2,4GHz_no1=16 2,4GHz_no2=4 5GHz_no1=5 5GHz_no2=3
+quedas_por_hora_2,4GHz: 21h=2 22h=8 23h=12
+link_mediano_Mbps: 5GHz=648 2,4GHz=78
+internet_para_moveis_sem_queda: 1
+encerramentos_do_servico: 1
+```
+
+* **Instrução que o app coloca antes do relatório:** pede análise em português, no máximo dois parâmetros alterados por vez, o motivo e o risco de cada um, e **um único bloco final neste formato**:
+
+```
+SMARTWIFI-SUGESTAO v1
+volta5=-65
+min24=-80
+```
+
+* **Validação ao colar de volta** (qualquer coisa fora disso é ignorada ou recusada, e o usuário vê o "antes → depois" antes de confirmar):
+
+| Parâmetro | Faixa aceita |
+|---|---|
+| `saida5` (sair do 5 GHz abaixo de) | -90 a -60 dBm |
+| `volta5` (voltar ao 5 GHz a partir de) | -75 a -50 dBm, e pelo menos 5 dBm acima de `saida5` |
+| `espera_saida_s`, `espera_volta_s` | 0 a 60 s |
+| `min24` (mínimo do 2,4 GHz para sair) | -90 a -65 dBm |
+| `intervalo_s` (entre trocas) | 30 a 600 s |
+
+* **O que o usuário precisa fazer:** compartilhar, esperar a resposta, copiar o bloco e colar no app. Funciona com qualquer aplicativo de IA que aceite texto compartilhado.
+* **Cuidado com privacidade:** mesmo anonimizado, horários e padrões de uso dizem algo sobre a rotina da casa. O app deve mostrar o relatório completo antes de compartilhar e só compartilhar quando o usuário tocar no botão.
+
+### 2. Alternativas avaliadas e deixadas para depois
+
+| Alternativa | Por que ficou para depois |
+|---|---|
+| **App chama uma IA na nuvem com a chave de API do próprio usuário** | Exige a permissão de internet e guardar a chave (dá para reaproveitar a criptografia das senhas). Chave de API é um produto à parte, com cobrança própria: a assinatura de um chat de IA, em geral, não dá acesso a ela. Difícil para o usuário comum. |
+| **App chama uma IA na nuvem por um servidor do desenvolvedor** | Custo, manutenção e responsabilidade sobre dados dos usuários; a chave do desenvolvedor nunca pode ficar dentro do APK. Só faria sentido se o app crescesse. |
+| **Modelo de linguagem dentro do celular** | A disponibilidade para apps de terceiros varia por aparelho e fabricante e não foi verificada; o S21 FE e o S20 FE provavelmente ficariam de fora. |
+| **App como "plug-in" de um chat de IA** | Existem protocolos para chats de IA usarem ferramentas externas, mas não se conhece um caminho prático para um app Android comum virar ferramenta de um chat hoje. |
+| **Entrar com a conta do chat de IA do usuário** | Não se conhece mecanismo geral em que um app de terceiros use a cota de uma assinatura de chat. A confirmar com cada fornecedor. |
+
+### 3. Considerações para a Play Store (a confirmar na política atual)
+
+* Enviar dados a um serviço de IA precisa constar no formulário de segurança de dados e na política de privacidade, com consentimento explícito. Pelo que se sabe, apps com IA generativa também têm exigências próprias (por exemplo, um meio de denunciar conteúdo inadequado). Na Etapa B o app não envia nada: quem compartilha é o usuário.
+* **O maior obstáculo para a loja não é a IA, e sim as permissões que o app já usa:** o serviço em primeiro plano do tipo localização e, principalmente, o pedido de isenção da otimização de bateria, que a loja restringe a poucos tipos de app. Precisa ser verificado antes de qualquer investimento em publicação.
+* Também será preciso: política de privacidade, o alvo de API exigido pela loja na data, e a revisão do uso de localização.
+
+### 4. Outras ideias ainda não avaliadas
+
+* **Calibração assistida por aparelho:** limites diferentes para cada celular (o S23 Ultra tolera o 5 GHz a -85 dBm; o S26 teve link de 40 Mbps a -82 dBm), aprendidos com o uso.
+* **Regra que considera a estabilidade do 2,4 GHz:** evitar passar para ele quando ele está caindo muito (hoje só se confere se ele aparece na varredura).
+* **Fixar a sugestão do 2,4 GHz a um nó (`setBssid`)** para evitar a alternância entre dois nós de sinal parecido (observada no S26 entre 17:20 e 17:48). Hipótese; pode impedir o uso do outro nó.
+* **Medir a qualidade real** (latência, velocidade) em vez de só sinal e link. Exigiria a permissão de internet, que muda a promessa de privacidade.
+* **Mais de um par de redes** (por exemplo, casa e trabalho).
+* **Cartão de estabilidade no painel:** quedas das últimas 24 horas por banda.
+
+### 5. O que decidir antes de começar
+
+1. A Etapa A vale por si só e pode começar já? (Sugestão: sim.)
+2. A Etapa B é suficiente para a primeira versão com IA, ou há interesse real em chamar uma IA de dentro do app?
+3. Manter a promessa "o app não tem permissão de internet" é importante para o produto?
+4. Há intenção real de publicar na Play Store, a ponto de verificar antes as restrições de permissões?
+
 ## Fontes
 
 * Wi-Fi suggestion API: https://developer.android.com/develop/connectivity/wifi/wifi-suggest

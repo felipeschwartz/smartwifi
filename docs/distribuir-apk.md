@@ -14,13 +14,13 @@ Para os familiares instalarem sem a Play Store. Os nomes dos menus do Android St
 
 ## Debug ou release?
 
-Enquanto o build de lançamento (release) não for testado, é aceitável distribuir o APK de **depuração**: é a versão que foi testada. Ele é um pouco maior e "depurável" (quem tem acesso ao celular por cabo com a depuração USB ligada consegue ler os dados do app, e as senhas das redes ainda estão em texto puro). Se ele for gerado pelo assistente "Generate Signed..." com a variante `debug`, sai em `app/debug/app-debug.apk` assinado com a sua chave, e um release futuro assinado com a mesma chave instala por cima. Se for gerado por **Build > Build APK(s)**, a assinatura é a chave de depuração automática, e trocar depois para a sua chave exige desinstalar antes.
+Enquanto o build de lançamento (release) não for testado, é aceitável distribuir o APK de **depuração**: é a versão que foi testada. Ele é um pouco maior e "depurável" (quem tem acesso ao celular por cabo com a depuração USB ligada consegue ler os dados do app, mas as senhas das redes estão criptografadas com uma chave que não sai do aparelho). Se ele for gerado pelo assistente "Generate Signed..." com a variante `debug`, sai em `app/debug/app-debug.apk` assinado com a sua chave, e um release futuro assinado com a mesma chave instala por cima. Se for gerado por **Build > Build APK(s)**, a assinatura é a chave de depuração automática, e trocar depois para a sua chave exige desinstalar antes.
 
 ## Antes de mandar para a família
 
 - O build **release** liga a otimização (R8) que o projeto já tem configurada, e **essa versão nunca foi testada**: todos os testes até agora foram com o build de depuração. **Instale o APK assinado num dos seus celulares e repita o fluxo completo** (permissões, redes, ajustes finais, uma troca) antes de distribuir. Se algo quebrar só no release, me conte a mensagem do Logcat.
 - O primeiro APK assinado não atualiza por cima de uma instalação feita pelo Android Studio (a chave de depuração é outra): no seu celular, desinstale antes.
-- As senhas das redes ainda ficam em texto puro no celular de cada pessoa (item aberto da lista).
+- As senhas das redes ficam criptografadas (chave do Android Keystore) e fora do backup. Quem já tinha uma versão antiga instalada tem as senhas migradas sozinhas na primeira abertura.
 
 ## Mandar para a família
 

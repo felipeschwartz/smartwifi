@@ -195,6 +195,9 @@ fun HomeScreen(
             )
         }
 
+        // --- Sugestões do analisador (só aparece se houver algo) ---
+        SuggestionsSection(store)
+
         // --- Estado da automação ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -263,7 +266,7 @@ private fun NetworkCard(
                 }
                 if (band == Band.GHZ_5 && quality == Quality.BAD) {
                     Text(
-                        "Abaixo de ${rules.leave5Dbm} dBm: o app passa para o 2,4 GHz.",
+                        "Abaixo de ${rules.leave5Dbm} dBm: o app passa para o 2,4 GHz, se ele estiver disponível.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

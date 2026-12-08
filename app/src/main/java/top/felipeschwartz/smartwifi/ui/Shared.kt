@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import top.felipeschwartz.smartwifi.rules.Rules
 import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
+import top.felipeschwartz.smartwifi.wifi.NetworkPair
 
 /** Qualidade do sinal, que define a cor dos cartões (verde, amarelo, vermelho). */
 internal enum class Quality { GOOD, FAIR, BAD }
@@ -59,6 +60,15 @@ internal fun qualityCardColors(q: Quality?): CardColors = when (q) {
     Quality.FAIR -> CardDefaults.cardColors(containerColor = Color(0xFFF9A825), contentColor = Color(0xFF1B1B1B))
     Quality.BAD -> CardDefaults.cardColors(containerColor = Color(0xFFC62828), contentColor = Color.White)
     null -> CardDefaults.cardColors()
+}
+
+/** Confere o par de redes. Devolve a mensagem do problema, ou null se está tudo certo. */
+internal fun validatePair(p: NetworkPair): String? = when {
+    p.ssid24.isBlank() || p.ssid5.isBlank() -> "Preencha o nome das duas redes."
+    p.ssid24 == p.ssid5 -> "Os nomes das duas redes precisam ser diferentes."
+    p.pass24.length !in 8..63 || p.pass5.length !in 8..63 ->
+        "A senha de cada rede precisa ter de 8 a 63 caracteres."
+    else -> null
 }
 
 /** Abre o pedido para isentar o app da otimização de bateria. Devolve false se não conseguiu abrir. */

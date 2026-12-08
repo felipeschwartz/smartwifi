@@ -1,13 +1,15 @@
 package top.felipeschwartz.smartwifi.rules
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import top.felipeschwartz.smartwifi.wifi.Band
 
 class DeciderTest {
     private val rules = Rules() // -75 sai, -65 volta, 10 s / 15 s, cooldown 60 s
 
-    private fun on5(t: Long, rssi: Int) = Sample(t, Band.GHZ_5, rssi, rssi)
+    // Por padrão o 2,4 GHz está disponível (visto a -60 dBm); os testes novos mudam isso.
+    private fun on5(t: Long, rssi: Int, best24: Int? = -60) = Sample(t, Band.GHZ_5, rssi, rssi, best24)
     private fun on24(t: Long, best5: Int?) = Sample(t, Band.GHZ_24, -40, best5)
 
     @Test
@@ -108,5 +110,71 @@ class DeciderTest {
         val d = Decider()
         val strict = Rules(leave5Dbm = -60, holdLeaveMs = 0)
         assertEquals(Decision.GO_24, d.evaluate(on5(0, -65), strict).decision)
+    }
+
+    // --- Só sai do 5 GHz se o 2,4 GHz estiver disponível ---
+
+    @Test
+    fun staysOn5GhzWhen24GhzDidNotAppearInTheScan() {
+        val d = Decider()
+        d.evaluate(on5(0, -86, best24 = null), rules)
+        val out = d.evaluate(on5(10_000, -86, best24 = null), rules)
+        assertEquals(Decision.STAY_5, out.decision)
+        assertTrue("2,4 GHz" in out.reason)
+    }
+
+    @Test
+    fun staysOn5GhzWhen24GhzIsTooWeak() {
+        val d = Decider()
+        d.evaluate(on5(0, -86, best24 = -85), rules)
+        assertEquals(Decision.STAY_5, d.evaluate(on5(10_000, -86, best24 = -85), rules).decision)
+    }
+
+    @Test
+    fun blockedNoticeIsGivenOnlyOncePerEpisode() {
+        val d = Decider()
+        d.evaluate(on5(0, -86, best24 = null), rules)
+        assertEquals(Decision.STAY_5, d.evaluate(on5(10_000, -86, best24 = null), rules).decision)
+        for (t in 12_000L..60_000L step 2_000L) {
+            assertEquals(Decision.NONE, d.evaluate(on5(t, -86, best24 = null), rules).decision)
+        }
+        // O 5 GHz melhora e depois piora de novo: é um episódio novo, avisa outra vez.
+        d.evaluate(on5(62_000, -60), rules)
+        d.evaluate(on5(64_000, -86, best24 = null), rules)
+        assertEquals(Decision.STAY_5, d.evaluate(on5(74_000, -86, best24 = null), rules).decision)
+    }
+
+    @Test
+    fun leavesAsSoonAs24GhzAppearsAfterBeingBlocked() {
+        val d = Decider()
+        d.evaluate(on5(0, -86, best24 = null), rules)
+        d.evaluate(on5(10_000, -86, best24 = null), rules) // fica no 5 GHz
+        d.evaluate(on5(30_000, -86, best24 = null), rules)
+        // O 2,4 GHz aparece: a espera já tinha passado, então sai na hora.
+        val out = d.evaluate(on5(32_000, -86, best24 = -70), rules)
+        assertEquals(Decision.GO_24, out.decision)
+        assertTrue("-70" in out.reason)
+    }
+
+    @Test
+    fun exactlyAtTheMinimumFor24GhzIsAllowed() {
+        val d = Decider()
+        d.evaluate(on5(0, -86, best24 = -80), rules)
+        assertEquals(Decision.GO_24, d.evaluate(on5(10_000, -86, best24 = -80), rules).decision)
+    }
+
+    @Test
+    fun customMinimumFor24GhzIsRespected() {
+        val lenient = Rules(min24ToLeaveDbm = -90, holdLeaveMs = 0)
+        assertEquals(Decision.GO_24, Decider().evaluate(on5(0, -86, best24 = -88), lenient).decision)
+        val strict = Rules(min24ToLeaveDbm = -60, holdLeaveMs = 0)
+        assertEquals(Decision.STAY_5, Decider().evaluate(on5(0, -86, best24 = -70), strict).decision)
+    }
+
+    @Test
+    fun returnTo5GhzDoesNotDependOnThe24Check() {
+        val d = Decider()
+        d.evaluate(Sample(0, Band.GHZ_24, -40, -50, best24Dbm = null), rules)
+        assertEquals(Decision.GO_5, d.evaluate(Sample(15_000, Band.GHZ_24, -40, -50, best24Dbm = null), rules).decision)
     }
 }

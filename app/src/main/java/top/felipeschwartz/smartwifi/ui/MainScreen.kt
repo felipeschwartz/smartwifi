@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -41,8 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -52,7 +49,6 @@ import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.Connection
 import top.felipeschwartz.smartwifi.wifi.InternetState
-import top.felipeschwartz.smartwifi.wifi.NetworkPair
 import top.felipeschwartz.smartwifi.wifi.PairStore
 import top.felipeschwartz.smartwifi.wifi.ScanEntry
 import top.felipeschwartz.smartwifi.wifi.SuggestionManager
@@ -75,23 +71,25 @@ internal fun hasAllPermissions(context: Context): Boolean = requiredPermissions(
 }
 
 @Composable
-fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun MainScreen(
+    onBack: () -> Unit = {},
+    onOpenSetup: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val store = remember { PairStore(context) }
     val monitor = remember { WifiMonitor(context) }
     val suggestions = remember { SuggestionManager(context) }
     val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
 
-    val saved = remember { store.load() }
-    var ssid24 by remember { mutableStateOf(saved.ssid24) }
-    var pass24 by remember { mutableStateOf(saved.pass24) }
-    var ssid5 by remember { mutableStateOf(saved.ssid5) }
-    var pass5 by remember { mutableStateOf(saved.pass5) }
-    val pair = NetworkPair(ssid24.trim(), pass24, ssid5.trim(), pass5)
+    // As redes vêm do armazenamento e só são lidas aqui (as senhas ficam em memória e nunca são
+    // mostradas). Para mudar nome ou senha, o usuário usa a tela Redes.
+    var pair by remember { mutableStateOf(store.load()) }
 
     val savedRules = remember { store.loadRules() }
     var leaveText by remember { mutableStateOf(savedRules.leave5Dbm.toString()) }
     var returnText by remember { mutableStateOf(savedRules.return5Dbm.toString()) }
+    var min24Text by remember { mutableStateOf(savedRules.min24ToLeaveDbm.toString()) }
     var holdLeaveText by remember { mutableStateOf((savedRules.holdLeaveMs / 1000).toString()) }
     var holdReturnText by remember { mutableStateOf((savedRules.holdReturnMs / 1000).toString()) }
 
@@ -99,6 +97,7 @@ fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
         store.saveRules(
             leave5Dbm = leaveText.trim().toIntOrNull() ?: -75,
             return5Dbm = returnText.trim().toIntOrNull() ?: -65,
+            min24ToLeaveDbm = min24Text.trim().toIntOrNull() ?: -80,
             holdLeaveS = (holdLeaveText.trim().toIntOrNull() ?: PairStore.DEFAULT_HOLD_LEAVE_S).coerceIn(0, 120),
             holdReturnS = (holdReturnText.trim().toIntOrNull() ?: PairStore.DEFAULT_HOLD_RETURN_S).coerceIn(0, 120),
         )
@@ -121,7 +120,6 @@ fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
     fun addLog(msg: String) = AppLog.add(msg)
 
     fun startGuard() {
-        store.save(pair)
         saveRules()
         ContextCompat.startForegroundService(context, Intent(context, WifiGuardService::class.java))
     }
@@ -201,6 +199,7 @@ fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
         var lastKey: String? = null
         var lastNetKey: String? = null
         while (true) {
+            pair = store.load()
             granted = hasPermissions()
             serviceRunning = WifiGuardService.running
             batteryExempt = isBatteryExempt()
@@ -261,38 +260,21 @@ fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
             }
         }
 
-        // --- Cadastro do par de redes ---
+        // --- Redes (só leitura; a edição fica na tela Redes) ---
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Par de redes", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(
-                    value = ssid24, onValueChange = { ssid24 = it },
-                    label = { Text("Nome da rede 2,4 GHz (ex.: schwartz)") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                Text("Redes", style = MaterialTheme.typography.titleMedium)
+                Text("2,4 GHz: ${pair.ssid24.ifBlank { "(não configurada)" }}")
+                Text("5 GHz: ${pair.ssid5.ifBlank { "(não configurada)" }}")
+                Text(
+                    if (pair.isComplete) "Senhas: salvas e ocultas."
+                    else "Falta configurar as redes (nome e senha).",
                 )
-                OutlinedTextField(
-                    value = pass24, onValueChange = { pass24 = it },
-                    label = { Text("Senha 2,4 GHz") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                Text(
+                    "Para mudar o nome ou a senha de uma rede, use a tela Redes.",
+                    style = MaterialTheme.typography.bodySmall,
                 )
-                OutlinedTextField(
-                    value = ssid5, onValueChange = { ssid5 = it },
-                    label = { Text("Nome da rede 5 GHz (ex.: schwartz5G)") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = pass5, onValueChange = { pass5 = it },
-                    label = { Text("Senha 5 GHz") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                )
-                OutlinedButton(onClick = {
-                    store.save(pair)
-                    addLog("Redes salvas: ${pair.ssid24} / ${pair.ssid5}")
-                }) { Text("Salvar redes") }
+                Button(onClick = onOpenSetup) { Text("Abrir a tela Redes") }
             }
         }
 
@@ -348,12 +330,10 @@ fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
                         "O Android decide se e quando troca; observe o painel e o log."
                 )
                 Button(onClick = {
-                    store.save(pair)
                     val r = suggestions.apply(pair, Band.GHZ_24)
                     addLog("Prioridade 2,4 GHz: ${r.message}")
                 }) { Text("Priorizar 2,4 GHz") }
                 Button(onClick = {
-                    store.save(pair)
                     val r = suggestions.apply(pair, Band.GHZ_5)
                     addLog("Prioridade 5 GHz: ${r.message}")
                 }) { Text("Priorizar 5 GHz") }
@@ -415,6 +395,11 @@ fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
+                    value = min24Text, onValueChange = { min24Text = it; saveRules() },
+                    label = { Text("Só sair do 5 GHz se o 2,4 GHz estiver a partir de (dBm)") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
                     value = holdLeaveText, onValueChange = { holdLeaveText = it; saveRules() },
                     label = { Text("Espera para sair do 5 GHz fraco (segundos)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -428,7 +413,7 @@ fun MainScreen(onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
                     "As esperas contam a partir de quando a tela liga. Valores baixos decidem mais rápido, " +
                         "mas reagem a oscilações curtas do sinal. Mínimo de 60 s entre trocas; " +
                         "cada troca causa uma queda de 4 a 5 s. A volta ao 5 GHz ainda precisa de uma " +
-                        "varredura (3 a 5 s).",
+                        "varredura (3 a 5 s). O app só sai do 5 GHz se o 2,4 GHz aparecer na varredura com sinal a partir do mínimo acima; se não aparecer, fica no 5 GHz.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(

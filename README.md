@@ -18,7 +18,7 @@ O app usa isso assim:
 1. O usuário cadastra o par de redes (nomes **diferentes**, por exemplo `casa` e `casa5G`).
 2. Um **serviço em primeiro plano** acompanha o sinal **só com a tela ligada**.
 3. Uma regra decide quando trocar de banda (em `rules/Decider`, código Kotlin puro e testável):
-   - sai do 5 GHz quando o sinal fica abaixo de **-75 dBm** por 6 s;
+   - sai do 5 GHz quando o sinal fica abaixo de **-75 dBm** por 6 s, **desde que o 2,4 GHz do par apareça na varredura a -80 dBm ou mais** (senão fica no 5 GHz, para não ficar sem Wi-Fi);
    - volta ao 5 GHz quando o sinal visto em varredura chega a **-65 dBm** ou mais por 6 s;
    - respeita um intervalo mínimo de 60 s entre trocas (histerese, para não ficar alternando).
 4. Para trocar, o app reenvia as sugestões com a prioridade invertida. O Android reconecta na banda preferida em poucos segundos (há uma queda de 4 a 5 s).
@@ -28,7 +28,8 @@ Os limiares e as esperas são ajustáveis na tela **Avançado**.
 ## Telas
 
 - **Primeiro uso:** permissões, cadastro das redes, ajustes finais (troca automática, bateria, redes salvas, "Wi-Fi inteligente").
-- **Painel:** um cartão para cada rede do par, com cor pelo sinal: verde (bom), amarelo (razoável), vermelho (ruim; no 5 GHz é quando o app passa para o 2,4 GHz). Mostra a rede conectada, o link, por onde a internet sai e a última troca.
+- **Redes:** depois de salvas, mostra só os nomes; as senhas não são mostradas de novo, e há botões para mudar o nome e a senha de cada rede.
+- **Painel:** um cartão para cada rede do par, com cor pelo sinal: verde (bom), amarelo (razoável), vermelho (ruim; no 5 GHz é quando o app passa para o 2,4 GHz). Mostra a rede conectada, o link, por onde a internet sai e a última troca. Quando o app nota algo no próprio histórico (por exemplo, voltas ao 5 GHz que falham com sinal fraco), aparece um cartão **Sugestões** com Aplicar, Ignorar e Desfazer; nada muda sozinho.
 - **Avançado:** painel técnico, log, botões de teste manual e ajuste dos limiares.
 
 ## Requisitos
@@ -43,7 +44,7 @@ Os limiares e as esperas são ajustáveis na tela **Avançado**.
 - **"Wi-Fi inteligente" da Samsung** (trocar para dados móveis quando o Wi-Fi está ruim) manda a internet para os dados móveis. É preciso desativá-lo.
 - A troca só acontece com a **tela ligada**.
 - Depois de **reiniciar o celular**, o serviço não volta sozinho: o app mostra uma notificação pedindo para abri-lo.
-- As **senhas das redes** ficam no armazenamento do app **sem criptografia** (suficiente para um protótipo).
+- As **senhas das redes** ficam **criptografadas** no aparelho (AES-256-GCM, com uma chave do Android Keystore que não sai dele) e **fora do backup**. Os nomes das redes ficam em texto.
 - O build de lançamento (`release`, com otimização) ainda não foi testado; os testes foram feitos com o build de depuração.
 
 ## Privacidade
@@ -72,6 +73,7 @@ Os testes da regra de decisão (`DeciderTest`) são testes de unidade comuns e r
 ```
 app/src/main/java/top/felipeschwartz/smartwifi/
 ├── rules/     decisor da troca de banda (Kotlin puro, com testes)
+├── analysis/  analisador do log que gera as sugestões (Kotlin puro, com testes)
 ├── wifi/      leitura da rede, varredura e envio das sugestões
 ├── service/   serviço em primeiro plano e lembrete após reiniciar
 ├── ui/        telas (Jetpack Compose)

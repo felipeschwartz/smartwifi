@@ -63,6 +63,10 @@ Esse recurso da Samsung manda a internet para os **dados móveis** quando acha o
 
 Os nomes mudam um pouco entre as versões do celular. Se não achar, peça ajuda a quem te passou o app.
 
+## Trocar o nome ou a senha de uma rede depois
+
+Se a senha do Wi-Fi mudar, abra o app, toque em **Redes** e use **Mudar a senha** na rede certa. O mesmo vale para **Mudar o nome da rede**. Por segurança, o app **não mostra** as senhas já salvas: só aceita uma nova. Depois de salvar, o celular pode reconectar em alguns segundos, e o Android pode pedir de novo a autorização para o app sugerir redes: aceite.
+
 ## 5. Como saber se está funcionando
 
 Abra o app. O **painel** mostra um cartão para cada rede da casa, com a cor do sinal:
@@ -94,7 +98,7 @@ Se algo estranho acontecer: abra o app, toque em **Avançado (painel técnico e 
 
 - O app **não tem permissão de internet**: nada sai do seu celular.
 - A localização é usada só para o Android deixar o app ler as redes Wi-Fi; o app não guarda a sua posição.
-- Nesta versão de teste, as **senhas das redes ficam guardadas no celular sem criptografia**. Instale apenas em celulares seus e de pessoas de confiança.
+- As **senhas das redes ficam guardadas no celular com criptografia** e fora do backup do Google. Mesmo assim, esta é uma versão de teste: instale apenas em celulares seus e de pessoas de confiança.
 
 ## Desinstalar
 
