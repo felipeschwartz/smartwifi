@@ -26,6 +26,15 @@ object Analyzer {
     private const val OUT_OF_RANGE_DBM = -80
     private const val BURST_WINDOW_MIN = 180L
 
+    /** Padrões nas quedas (ponto da mesh e horário): mínimos para não concluir de poucas amostras. */
+    private const val PATTERN_MIN_DROPS = 8
+    private const val PATTERN_MIN_NODE_DROPS = 6
+    private const val NODE_MIN_SHARE = 70 // % das quedas no mesmo ponto
+    private const val NODE_MIN_EXCESS = 25 // pontos percentuais acima da fatia das conexões
+    private const val PATTERN_WINDOW_H = 3
+    private const val HOUR_MIN_SHARE = 60 // % das quedas na mesma janela do dia
+    private const val PATTERN_MIN_DAYS = 3
+
     private const val MIN_MOBILE_FLIPS = 5
     private const val MIN_SYSTEM_RESTARTS = 2
 
@@ -39,7 +48,9 @@ object Analyzer {
         val out = mutableListOf<Suggestion>()
         returnThreshold(evs, ctx)?.let { out += it }
         min24(evs, ctx, last)?.let { out += it }
-        out += dropBursts(evs)
+        val drops = spontaneousDrops(evs)
+        out += dropBursts(drops)
+        out += dropPatterns(evs, drops)
         mobileFlips(evs, ctx)?.let { out += it }
         systemRestarts(evs, ctx)?.let { out += it }
         val hours = Duration.between(lines.first().time, last).toMinutes() / 60.0
@@ -106,9 +117,13 @@ object Analyzer {
 
     // --- 3. Quedas em rajadas -----------------------------------------------------------------
 
-    private fun dropBursts(evs: List<Ev>): List<Suggestion> {
-        // Quedas "espontâneas": as que não aconteceram logo depois de uma decisão do próprio app.
-        val drops = mutableListOf<Pair<LocalDateTime, Int>>()
+    /** Uma queda do Wi-Fi que o app não causou: quando, em que banda e em qual ponto de acesso. */
+    private data class Drop(val time: LocalDateTime, val band: Int, val bssid: String?)
+
+    /** Quedas "espontâneas": as que não aconteceram logo depois de uma decisão do próprio app. */
+    private fun spontaneousDrops(evs: List<Ev>): List<Drop> {
+        val drops = mutableListOf<Drop>()
+        var bssid: String? = null
         var band: Int? = null
         var lastRssi: Int? = null
         var lastDecision: LocalDateTime? = null
@@ -117,6 +132,7 @@ object Analyzer {
             when (e) {
                 is ConnectEv -> {
                     band = e.band
+                    bssid = e.bssid
                     lastRssi = e.rssi
                 }
                 is ExitEv -> lastDecision = e.time
@@ -128,14 +144,18 @@ object Analyzer {
                     val causedByApp = d != null && Duration.between(d, e.time).seconds in 0..3
                     val b = band
                     val outOfRange = lastRssi?.let { it < OUT_OF_RANGE_DBM } == true
-                    if (!duplicate && !causedByApp && !outOfRange && b != null) drops += e.time to b
+                    if (!duplicate && !causedByApp && !outOfRange && b != null) drops += Drop(e.time, b, bssid)
                 }
                 else -> {}
             }
         }
+        return drops
+    }
+
+    private fun dropBursts(drops: List<Drop>): List<Suggestion> {
         val out = mutableListOf<Suggestion>()
         for (b in listOf(BAND_24, BAND_5)) {
-            val times = drops.filter { it.second == b }.map { it.first }.sorted()
+            val times = drops.filter { it.band == b }.map { it.time }.sorted()
             var bestCount = 0
             var bestStart: LocalDateTime? = null
             var bestEnd: LocalDateTime? = null
@@ -164,6 +184,61 @@ object Analyzer {
                     reason = Msg(
                         "an_burst_reason", days.size, label, BURST_MIN_DROPS, bestCount,
                         start.format(HOUR_MIN), end.format(HOUR_MIN), start.format(DAY_MONTH),
+                    ),
+                )
+            }
+        }
+        return out
+    }
+
+    // --- 3b. Quedas concentradas em um ponto da mesh ou em um horário ---------------------------
+
+    private fun dropPatterns(evs: List<Ev>, drops: List<Drop>): List<Suggestion> {
+        if (drops.size < PATTERN_MIN_DROPS) return emptyList()
+        val out = mutableListOf<Suggestion>()
+
+        // Ponto de acesso (nó da mesh): só vale se a fatia das quedas for bem maior que a das conexões.
+        val connects = evs.filterIsInstance<ConnectEv>().mapNotNull { it.bssid }
+        if (connects.distinct().size >= 2) {
+            val known = drops.mapNotNull { it.bssid }
+            val top = known.groupingBy { it }.eachCount().maxByOrNull { it.value }
+            if (top != null && known.size * 100 >= drops.size * 85) {
+                val dropShare = top.value * 100 / known.size
+                val connectShare = connects.count { it == top.key } * 100 / connects.size
+                if (top.value >= PATTERN_MIN_NODE_DROPS && dropShare >= NODE_MIN_SHARE &&
+                    dropShare >= connectShare + NODE_MIN_EXCESS
+                ) {
+                    out += Suggestion(
+                        id = "drops-node-${top.key}",
+                        title = Msg("an_node_title"),
+                        reason = Msg("an_node_reason", top.value, known.size, top.key, connectShare),
+                    )
+                }
+            }
+        }
+
+        // Horário: a janela de 3 horas (do dia) com mais quedas, em vários dias diferentes.
+        var bestHour = -1
+        var bestCount = 0
+        for (h in 0 until 24) {
+            val c = drops.count { (it.time.hour - h + 24) % 24 < PATTERN_WINDOW_H }
+            if (c > bestCount) {
+                bestCount = c
+                bestHour = h
+            }
+        }
+        if (bestHour >= 0 && bestCount * 100 >= drops.size * HOUR_MIN_SHARE) {
+            val inWindow = drops.filter { (it.time.hour - bestHour + 24) % 24 < PATTERN_WINDOW_H }
+            // Janelas empatadas: começa na hora da primeira queda, e não numa hora sem queda.
+            bestHour = (bestHour + inWindow.minOf { (it.time.hour - bestHour + 24) % 24 }) % 24
+            val days = inWindow.map { it.time.toLocalDate() }.distinct().size
+            if (days >= PATTERN_MIN_DAYS) {
+                val end = (bestHour + PATTERN_WINDOW_H) % 24
+                out += Suggestion(
+                    id = "drops-hour",
+                    title = Msg("an_hour_title"),
+                    reason = Msg(
+                        "an_hour_reason", bestCount, drops.size, "%02d:00".format(bestHour), "%02d:00".format(end), days,
                     ),
                 )
             }

@@ -37,7 +37,7 @@ Use the **release** build for the family: it was installed and tested with the f
 - Send the `.apk` by WhatsApp, Google Drive or email, together with the installation guide (`docs/guia-familia.md`, or its text, or the PDF `docs/Guia de Instalação.pdf`).
 - With every new version, send the new `.apk`. There is no automatic update: each person installs over the previous one (the signature must be the same).
 - Increase the `versionCode` (and, if you like, the `versionName`) in `app/build.gradle.kts` for every distributed version; Android does not accept installing over a version with a `versionCode` lower than or equal to the installed one.
-- You may rename a copy of the APK (for example, `SmartWifi-1.1.apk`); the file name has no effect on the installation. Keep the `.apk` extension.
+- You may rename a copy of the APK (for example, `SmartWifi-1.2.apk`); the file name has no effect on the installation. Keep the `.apk` extension.
 
 ## Alternatives
 

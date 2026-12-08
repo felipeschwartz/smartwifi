@@ -1,5 +1,7 @@
 # Smart Wifi
 
+[🇧🇷 Português](README.pt-BR.md) · 🇺🇸 English
+
 An Android app that automatically switches between your home's two Wi-Fi networks, the **2.4 GHz** one and the **5 GHz** one, depending on signal strength:
 
 - when the **5 GHz** signal (faster) gets weak, it moves to **2.4 GHz** (reaches farther);
@@ -9,7 +11,7 @@ On its own, Android tends to stay on the network it is already connected to ("go
 
 > **Status: test version.** Used on a Galaxy S21 FE, S23 Ultra and S26 (Samsung, One UI). Not published on any app store.
 
-> **Language note:** the app's screens and the family installation guide (`docs/guia-familia.md`) are in Brazilian Portuguese; the rest of the documentation is in English. Some log lines quoted in the technical document are shown as the app writes them, in Portuguese.
+> **Language note:** the app has English and Brazilian Portuguese screens. The family installation guide (`docs/guia-familia.md`) is in Portuguese only; the rest of the documentation is in English (this README also exists in Portuguese: [README.pt-BR.md](README.pt-BR.md)). Some log lines quoted in the technical document are shown as the app writes them, in Portuguese.
 
 ## How it works
 
@@ -32,7 +34,7 @@ The thresholds and waiting times can be adjusted on the **Advanced** screen.
 - **Language:** English or Brazilian Portuguese. The first screen asks which one (or "Automatic", which follows the phone's language); it can be changed later with the **Language / Idioma** button on the dashboard. Texts live in `res/values/strings.xml` (English) and `res/values-pt-rBR/strings.xml`. The log stays in Portuguese on purpose, because the in-app analyzer reads it.
 - **First use:** permissions, network setup, final settings (automatic switching, battery, saved networks, Samsung "Smart Wi-Fi").
 - **Networks:** once saved, it shows only the names; passwords are never shown again, and there are buttons to change the name and the password of each network.
-- **Dashboard:** a card for each network in the pair, colored by signal: green (good), yellow (fair), red (poor; on 5 GHz this is the point where the app moves to 2.4 GHz). It shows the connected network, the link speed, where the internet is going out and the last switch. When the app notices something in its own history (for example, returns to 5 GHz that fail at a weak signal), a **Suggestions** card appears with Apply, Ignore and Undo; nothing changes on its own.
+- **Dashboard:** a card for each network in the pair, colored by signal: green (good), yellow (fair), red (poor; on 5 GHz this is the point where the app moves to 2.4 GHz). It shows the connected network, the link speed, where the internet is going out and the last switch. When the app notices something in its own history (for example, returns to 5 GHz that fail at a weak signal), a **Suggestions** card appears with Apply, Ignore and Undo; nothing changes on its own. The analyzer also points out drops concentrated on one mesh point or always at the same time of day. If Android stops the service without the app asking, the dashboard shows a notice with the Samsung steps (unrestricted battery and apps that never sleep).
 - **Advanced:** technical panel, log, manual test buttons and threshold settings.
 
 ## Requirements
@@ -69,16 +71,17 @@ git clone https://github.com/felipeschwartz/smartwifi.git
 
 Open the folder in Android Studio, wait for Gradle to sync and run it on the device. The project uses Kotlin, Jetpack Compose, `minSdk` 31 and `targetSdk` 37. Avoid cloning into synchronized folders (OneDrive, Dropbox), because Gradle generates many files.
 
-The unit tests (the decision rule, the log analyzer and the encryption) are plain unit tests and run from Android Studio or with `./gradlew test`.
+The unit tests (the decision rule, the log analyzer, the encryption and the texts of both languages) are plain unit tests and run from Android Studio or with `./gradlew test`. The screen tests (`app/src/androidTest`) need a phone or emulator: right-click the folder > Run.
 
 ## Structure
 
 ```
 app/src/main/java/top/felipeschwartz/smartwifi/
-├── rules/     band-switching decider (plain Kotlin, with tests)
+├── rules/     band-switching decider and killed-service detection (plain Kotlin, with tests)
 ├── analysis/  log analyzer that produces the suggestions (plain Kotlin, with tests)
 ├── wifi/      network reading, scanning and sending the suggestions
 ├── service/   foreground service and the reminder after a restart
+├── i18n/      language choice and application
 ├── ui/        screens (Jetpack Compose)
 └── AppLog.kt  in-memory and on-disk log
 docs/          family guide (in Portuguese) and APK distribution

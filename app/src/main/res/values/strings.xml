@@ -256,4 +256,16 @@
 
     <!-- Language -->
     <string name="language_auto">Automatic (device language)</string>
+
+    <!-- Suggestions -->
+    <string name="an_node_title">Drops are concentrated on one mesh point</string>
+    <string name="an_node_reason">%1$d of %2$d Wi-Fi drops happened while the phone was on access point %3$s, which shows up in only %4$d%% of connections. That point (a mesh node) may have a problem, be too far from the main unit or suffer interference: try moving it, restarting it or replacing its cable.</string>
+    <string name="an_hour_title">Drops always happen at the same time of day</string>
+    <string name="an_hour_reason">%1$d of %2$d Wi-Fi drops happened between %3$s and %4$s, on %5$d different days. A fixed time usually points to an automatic router or mesh restart, or interference from a device that turns on at that time: check the router\'s schedule and talk to your provider with this time.</string>
+
+    <!-- Home -->
+    <string name="home_killed_title">Android stopped the service</string>
+    <string name="home_killed_text">Android stopped automatic switching %1$d time(s) without you asking, and the app restarted it when opened. On Samsung, to avoid this:\n1. Settings > Apps > Smart Wifi > Battery > Unrestricted.\n2. Settings > Battery > Background usage limits > Never auto sleeping apps > add Smart Wifi.\n3. Do not close the app from \"Recents\" with the clear-all button.</string>
+    <string name="home_killed_open">Open app settings</string>
+    <string name="home_killed_ok">Got it</string>
 </resources>

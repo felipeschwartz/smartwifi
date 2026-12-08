@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import top.felipeschwartz.smartwifi.R
+import top.felipeschwartz.smartwifi.rules.ServiceKill
 import top.felipeschwartz.smartwifi.ui.localized
 import top.felipeschwartz.smartwifi.AppLog
 import top.felipeschwartz.smartwifi.MainActivity
@@ -177,6 +178,16 @@ class WifiGuardService : Service() {
         }
         running = true
         BootReminder.cancel(this)
+
+        // O serviço anterior morreu sem o app pedir? (ver ServiceKill)
+        val bootMs = System.currentTimeMillis() - SystemClock.elapsedRealtime()
+        if (ServiceKill.wasKilled(store.serviceAlive, store.serviceBootMs, bootMs)) {
+            store.killCount = store.killCount + 1
+            store.lastKillMs = System.currentTimeMillis()
+            AppLog.add("AVISO: o Android encerrou o serviço sem o app pedir (${store.killCount}ª vez).")
+        }
+        store.serviceBootMs = bootMs
+        store.serviceAlive = true
 
         ContextCompat.registerReceiver(
             this,

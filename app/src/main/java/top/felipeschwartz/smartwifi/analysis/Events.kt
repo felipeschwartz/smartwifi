@@ -26,6 +26,7 @@ internal data class ConnectEv(
     val band: Int,
     val rssi: Int,
     val link: Int,
+    val bssid: String? = null,
 ) : Ev()
 
 internal data class DisconnectEv(override val time: LocalDateTime) : Ev()
@@ -47,11 +48,11 @@ internal object Events {
     private val EXIT_24 = Regex("""2,4 GHz visto a (-?\d+) dBm""")
     private val RETURN = Regex("""^AUTO: 5 GHz visto a (-?\d+) dBm .*preferir 5 GHz""")
     private val CONNECT = Regex(
-        """^REDE: .* em (2,4|5) GHz, (-?\d+) dBm, bssid (?!00:00:00:00:00:00)[0-9a-f:]{17}, link (-?\d+) Mbps, internet (?:NÃO validada|validada)"""
+        """^REDE: .* em (2,4|5) GHz, (-?\d+) dBm, bssid ((?!00:00:00:00:00:00)[0-9a-f:]{17}), link (-?\d+) Mbps, internet (?:NÃO validada|validada)"""
     )
     // Formato das versões em que a tela (e não o serviço) registrava a conexão.
     private val CONNECT_OLD = Regex(
-        """^Conectado a .* em (2,4|5) GHz, (-?\d+) dBm, bssid [0-9a-f:]{17}, estado COMPLETED, link (-?\d+) Mbps"""
+        """^Conectado a .* em (2,4|5) GHz, (-?\d+) dBm, bssid ([0-9a-f:]{17}), estado COMPLETED, link (-?\d+) Mbps"""
     )
 
     fun from(lines: List<LogLine>): List<Ev> {
@@ -75,8 +76,9 @@ internal object Events {
                     if (m != null) {
                         val band = if (m.groupValues[1] == "5") BAND_5 else BAND_24
                         val rssi = m.groupValues[2].toIntOrNull()
-                        val link = m.groupValues[3].toIntOrNull()
-                        if (rssi != null && link != null) out += ConnectEv(t, band, rssi, link)
+                        val bssid = m.groupValues[3]
+                        val link = m.groupValues[4].toIntOrNull()
+                        if (rssi != null && link != null) out += ConnectEv(t, band, rssi, link, bssid)
                     } else if (text == "REDE: Wi-Fi desconectado.") {
                         out += DisconnectEv(t)
                     }

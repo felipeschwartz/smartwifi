@@ -313,4 +313,89 @@ class AnalyzerTest {
         val a = Analyzer.analyze(lines(listOf(at(3, "10:00:00") to "AUTO: ativo (tela ligou).", at(4, "10:00:00") to "AUTO: em espera (tela apagou).")), ctx)
         assertEquals(24.0, a.spanHours, 0.01)
     }
+
+    // ---- regra 6: quedas concentradas em um ponto da mesh ou em um horário ----
+
+    private fun conn(bssid: String) =
+        "REDE: Schwartz em 2,4 GHz, -60 dBm, bssid $bssid, link 78 Mbps, internet validada"
+
+    private val nodeA = "88:8e:68:c8:fa:74"
+    private val nodeB = "aa:bb:cc:dd:ee:01"
+
+    /** Quedas sempre depois de conectar no ponto [bad]; o ponto [good] só aparece em conexões sem queda. */
+    private fun nodeLog(drops: Int, bad: String = nodeB, good: String = nodeA): List<LogLine> {
+        val e = mutableListOf<Pair<String, String>>()
+        for (i in 0 until 20) e += at(3, "08:00:00", i * 60L) to conn(good)
+        for (i in 0 until drops) {
+            e += at(4, "10:00:00", i * 600L) to conn(bad)
+            e += at(4, "10:00:00", i * 600L + 300) to drop
+        }
+        return lines(e)
+    }
+
+    @Test
+    fun reportsAMeshPointThatConcentratesTheDrops() {
+        val s = Analyzer.analyze(nodeLog(8), ctx).suggestions.single { it.id.startsWith("drops-node") }
+        assertEquals("an_node_title", s.title.key)
+        assertEquals(8, s.reason.args[0])  // quedas no ponto
+        assertEquals(8, s.reason.args[1])  // quedas com ponto conhecido
+        assertEquals(nodeB, s.reason.args[2])
+        assertNull(s.change)
+    }
+
+    @Test
+    fun doesNotBlameAMeshPointWithTooFewDrops() {
+        assertTrue(Analyzer.analyze(nodeLog(7), ctx).suggestions.none { it.id.startsWith("drops-node") })
+    }
+
+    @Test
+    fun doesNotBlameTheMainPointJustBecauseItIsUsedTheMost() {
+        // As quedas são do ponto principal, que também tem a maior parte das conexões: sem excesso.
+        val e = mutableListOf<Pair<String, String>>()
+        for (i in 0 until 4) e += at(3, "08:00:00", i * 60L) to conn(nodeB)
+        for (i in 0 until 26) e += at(3, "09:00:00", i * 60L) to conn(nodeA)
+        for (i in 0 until 8) {
+            e += at(4, "10:00:00", i * 600L) to conn(nodeA)
+            e += at(4, "10:00:00", i * 600L + 300) to drop
+        }
+        assertTrue(Analyzer.analyze(lines(e), ctx).suggestions.none { it.id.startsWith("drops-node") })
+    }
+
+    @Test
+    fun reportsDropsAtTheSameTimeOfDayOnDifferentDays() {
+        val e = mutableListOf<Pair<String, String>>()
+        for (day in 3..6) for (k in 0 until 3) {
+            e += at(day, "03:00:00", k * 3000L) to conn(nodeA)
+            e += at(day, "03:00:00", k * 3000L + 100) to drop
+        }
+        val s = Analyzer.analyze(lines(e), ctx).suggestions.single { it.id == "drops-hour" }
+        assertEquals("an_hour_title", s.title.key)
+        assertEquals(12, s.reason.args[0])
+        assertEquals("03:00", s.reason.args[2])
+        assertEquals("06:00", s.reason.args[3])
+        assertEquals(4, s.reason.args[4]) // dias
+    }
+
+    @Test
+    fun doesNotReportAFixedHourWhenAllDropsAreOnOneDay() {
+        val e = mutableListOf<Pair<String, String>>()
+        for (k in 0 until 9) {
+            e += at(3, "03:00:00", k * 600L) to conn(nodeA)
+            e += at(3, "03:00:00", k * 600L + 100) to drop
+        }
+        assertTrue(Analyzer.analyze(lines(e), ctx).suggestions.none { it.id == "drops-hour" })
+    }
+
+    @Test
+    fun doesNotReportAFixedHourWhenDropsAreSpreadOverTheDay() {
+        val e = mutableListOf<Pair<String, String>>()
+        var n = 0
+        for (day in 3..5) for (hour in listOf("01:00:00", "07:00:00", "13:00:00", "19:00:00")) {
+            e += at(day, hour) to conn(nodeA)
+            e += at(day, hour, 100) to drop
+            n++
+        }
+        assertTrue(n >= 8)
+        assertTrue(Analyzer.analyze(lines(e), ctx).suggestions.none { it.id == "drops-hour" })
+    }
 }
