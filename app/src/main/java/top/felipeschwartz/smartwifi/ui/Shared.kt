@@ -18,8 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import top.felipeschwartz.smartwifi.R
+import top.felipeschwartz.smartwifi.analysis.Msg
 import top.felipeschwartz.smartwifi.rules.Rules
 import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
@@ -47,11 +51,38 @@ internal fun signalQuality(band: Band, rssi: Int, rules: Rules): Quality =
         }
     }
 
-internal fun qualityText(q: Quality): String = when (q) {
-    Quality.GOOD -> "Bom"
-    Quality.FAIR -> "Razoável"
-    Quality.BAD -> "Ruim"
+@Composable
+internal fun qualityText(q: Quality): String = stringResource(
+    when (q) {
+        Quality.GOOD -> R.string.quality_good
+        Quality.FAIR -> R.string.quality_fair
+        Quality.BAD -> R.string.quality_bad
+    }
+)
+
+private fun bandRes(b: Band): Int = when (b) {
+    Band.GHZ_24 -> R.string.band_24
+    Band.GHZ_5 -> R.string.band_5
+    Band.GHZ_6 -> R.string.band_6
+    Band.UNKNOWN -> R.string.band_unknown
 }
+
+/** Nome da banda no idioma do app (os logs continuam usando [Band.label], em português). */
+@Composable
+internal fun Band.localized(): String = stringResource(bandRes(this))
+
+internal fun Band.localized(context: Context): String = context.getString(bandRes(this))
+
+/** Resolve um [Msg] (chave + argumentos) no idioma do app. Chave desconhecida vira a própria chave. */
+internal fun Msg.resolve(context: Context): String {
+    val id = context.resources.getIdentifier(key, "string", context.packageName)
+    if (id == 0) return key
+    val resolved = args.map { if (it is Msg) it.resolve(context) else it }
+    return context.getString(id, *resolved.toTypedArray())
+}
+
+@Composable
+internal fun Msg.text(): String = resolve(LocalContext.current)
 
 /** Verde (bom), amarelo (razoável), vermelho (ruim); sem dados, a cor padrão do tema. */
 @Composable
@@ -63,11 +94,11 @@ internal fun qualityCardColors(q: Quality?): CardColors = when (q) {
 }
 
 /** Confere o par de redes. Devolve a mensagem do problema, ou null se está tudo certo. */
-internal fun validatePair(p: NetworkPair): String? = when {
-    p.ssid24.isBlank() || p.ssid5.isBlank() -> "Preencha o nome das duas redes."
-    p.ssid24 == p.ssid5 -> "Os nomes das duas redes precisam ser diferentes."
+internal fun validatePair(context: Context, p: NetworkPair): String? = when {
+    p.ssid24.isBlank() || p.ssid5.isBlank() -> context.getString(R.string.validate_fill_names)
+    p.ssid24 == p.ssid5 -> context.getString(R.string.validate_different)
     p.pass24.length !in 8..63 || p.pass5.length !in 8..63 ->
-        "A senha de cada rede precisa ter de 8 a 63 caracteres."
+        context.getString(R.string.validate_password)
     else -> null
 }
 
@@ -141,8 +172,7 @@ internal fun SmartWifiRow(checked: Boolean, onChange: (Boolean) -> Unit) {
     ) {
         Checkbox(checked = checked, onCheckedChange = onChange)
         Text(
-            "Já desativei o \"Wi-Fi inteligente\" (trocar para dados móveis) nas configurações " +
-                "do Wi-Fi da Samsung. Sem isso, o Android pode mandar a internet para os dados móveis.",
+            stringResource(R.string.smart_wifi_check),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )
@@ -167,13 +197,11 @@ internal fun SavedNetworksRow(
         ) {
             Checkbox(checked = checked, onCheckedChange = onChange)
             Text(
-                "Já esqueci, nas configurações do Wi-Fi, as redes salvas com o mesmo nome: $names. " +
-                    "Necessário: com elas salvas, o Android ignora a troca feita pelo app. " +
-                    "Caminho: Configurações > Conexões > Wi-Fi > engrenagem ao lado da rede > Esquecer.",
+                stringResource(R.string.saved_networks_check, names),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
         }
-        Button(onClick = onOpenWifi) { Text("Abrir configurações de Wi-Fi") }
+        Button(onClick = onOpenWifi) { Text(stringResource(R.string.open_wifi_settings)) }
     }
 }

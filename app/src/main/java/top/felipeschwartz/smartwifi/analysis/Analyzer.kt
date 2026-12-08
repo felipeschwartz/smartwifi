@@ -64,14 +64,11 @@ object Analyzer {
         val newReturn = RuleLimits.clampReturn5(bestFail + 1, ctx.rules.leave5Dbm)
         if (newReturn <= ctx.rules.return5Dbm) return null
         val worstFail = failed.min()
-        val failedAt = if (worstFail == bestFail) "$bestFail dBm" else "entre $worstFail e $bestFail dBm"
+        val failedAt = if (worstFail == bestFail) Msg("an_fail_at_one", bestFail) else Msg("an_fail_at_range", worstFail, bestFail)
         return Suggestion(
             id = "return5",
-            title = "Voltas ao 5 GHz com sinal fraco demais",
-            reason = "Das ${ok.size + failed.size} voltas ao 5 GHz, ${failed.size} falharam (o Android reconectou no " +
-                "2,4 GHz), com o 5 GHz visto $failedAt. As ${ok.size} que deram certo foram com o 5 GHz a partir de " +
-                "$worstOk dBm. Subir o limite de volta evita tentar com um sinal que o Android recusa (cada tentativa " +
-                "derruba o Wi-Fi por alguns segundos).",
+            title = Msg("an_return5_title"),
+            reason = Msg("an_return5_reason", ok.size + failed.size, failed.size, failedAt, ok.size, worstOk),
             change = RuleChange(Param.RETURN5, ctx.rules.return5Dbm, newReturn),
         )
     }
@@ -101,10 +98,8 @@ object Analyzer {
         if (newMin <= ctx.rules.min24ToLeaveDbm) return null
         return Suggestion(
             id = "min24",
-            title = "Saídas do 5 GHz que deixaram o celular sem Wi-Fi",
-            reason = "${slow.size} saída(s) do 5 GHz levaram mais de 5 minutos para conectar no 2,4 GHz, com o 2,4 GHz " +
-                "visto a até $maxSlow dBm. As ${quick.size} que conectaram rápido tinham o 2,4 GHz a partir de $minQuick dBm. " +
-                "Subir o mínimo do 2,4 GHz faz o app ficar no 5 GHz nesses casos, em vez de ficar sem Wi-Fi.",
+            title = Msg("an_min24_title"),
+            reason = Msg("an_min24_reason", slow.size, maxSlow, quick.size, minQuick),
             change = RuleChange(Param.MIN24, ctx.rules.min24ToLeaveDbm, newMin),
         )
     }
@@ -162,14 +157,14 @@ object Analyzer {
             val start = bestStart
             val end = bestEnd
             if (start != null && end != null) {
-                val label = if (b == BAND_24) "2,4 GHz" else "5 GHz"
+                val label = Msg(if (b == BAND_24) "band_24" else "band_5")
                 out += Suggestion(
                     id = "burst-$b",
-                    title = "Quedas do Wi-Fi em rajadas no $label",
-                    reason = "Em ${days.size} dia(s) o Wi-Fi do $label caiu sozinho $BURST_MIN_DROPS vezes ou mais em até 3 horas. " +
-                        "A maior rajada foi de $bestCount quedas, entre ${start.format(HOUR_MIN)} e ${end.format(HOUR_MIN)} " +
-                        "de ${start.format(DAY_MONTH)}. Isso costuma vir do roteador ou da mesh, e não do app: vale falar com a " +
-                        "operadora levando esses horários.",
+                    title = Msg("an_burst_title", label),
+                    reason = Msg(
+                        "an_burst_reason", days.size, label, BURST_MIN_DROPS, bestCount,
+                        start.format(HOUR_MIN), end.format(HOUR_MIN), start.format(DAY_MONTH),
+                    ),
                 )
             }
         }
@@ -193,14 +188,8 @@ object Analyzer {
             }
         }
         if (count < MIN_MOBILE_FLIPS) return null
-        val reason = if (ctx.smartWifiOffConfirmed) {
-            "A internet passou $count vezes para os dados móveis sem o Wi-Fi cair, mesmo com o \"Wi-Fi inteligente\" marcado " +
-                "como desativado. Confira se a opção está mesmo desligada nas configurações do Wi-Fi da Samsung."
-        } else {
-            "A internet passou $count vezes para os dados móveis sem o Wi-Fi cair. Costuma ser o \"Wi-Fi inteligente\" " +
-                "da Samsung (trocar para dados móveis quando o Wi-Fi está ruim). Desative-o nas configurações do Wi-Fi."
-        }
-        return Suggestion(id = "mobile-flips", title = "Internet indo para os dados móveis", reason = reason)
+        val reason = Msg(if (ctx.smartWifiOffConfirmed) "an_mobile_confirmed" else "an_mobile_unconfirmed", count)
+        return Suggestion(id = "mobile-flips", title = Msg("an_mobile_title"), reason = reason)
     }
 
     // --- 5. Serviço encerrado pelo Android -----------------------------------------------------
@@ -221,14 +210,8 @@ object Analyzer {
             if (serviceStart && !relaunch) count++
         }
         if (count < MIN_SYSTEM_RESTARTS) return null
-        val reason = if (!ctx.batteryExempt) {
-            "O Android encerrou o app $count vezes e o serviço voltou sozinho. O app não está isento da otimização de " +
-                "bateria: isente-o em \"Ajustes da automação\" para isso acontecer menos."
-        } else {
-            "O Android encerrou o app $count vezes e o serviço voltou sozinho, mesmo com a isenção da otimização de " +
-                "bateria. É a gestão de memória do aparelho; se a troca falhar nesses momentos, avise."
-        }
-        return Suggestion(id = "restarts", title = "O Android encerrou o serviço", reason = reason)
+        val reason = Msg(if (!ctx.batteryExempt) "an_restart_no_exempt" else "an_restart_exempt", count)
+        return Suggestion(id = "restarts", title = Msg("an_restart_title"), reason = reason)
     }
 
     // --- util ---------------------------------------------------------------------------------

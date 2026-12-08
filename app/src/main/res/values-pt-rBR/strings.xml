@@ -15,8 +15,155 @@
     <string name="perm_intro">O app troca sozinho entre as redes de 2,4 GHz e de 5 GHz da sua casa. Antes de cadastrar as redes, ele precisa de algumas permissões:</string>
     <string name="perm_list">• Localização: o Android só deixa um app ler o nome e o sinal das redes Wi-Fi com essa permissão. O app não consulta o GPS nem guarda a sua posição.\n• Dispositivos Wi-Fi por perto: para ver as redes ao redor.\n• Notificações: para o aviso fixo do serviço e o lembrete depois de reiniciar o celular.</string>
     <string name="perm_choose">Quando o Android perguntar, escolha a localização \"Precisa\" (não \"Aproximada\") e \"Durante o uso do app\".</string>
+
+    <!-- Home -->
     <string name="perm_grant">Conceder permissões</string>
+
+    <!-- Permissions -->
     <string name="perm_denied">Faltam permissões. Sem elas o app não consegue ler as redes. Se o Android não mostrar mais o pedido, abra as configurações do app e conceda lá.</string>
     <string name="perm_open_settings">Abrir configurações do app</string>
     <string name="perm_continue_anyway">Continuar mesmo assim</string>
+
+    <!-- Shared -->
+    <string name="band_24">2,4 GHz</string>
+    <string name="band_5">5 GHz</string>
+    <string name="band_6">6 GHz</string>
+    <string name="band_unknown">?</string>
+    <string name="quality_good">Bom</string>
+    <string name="quality_fair">Razoável</string>
+    <string name="quality_bad">Ruim</string>
+    <string name="validate_fill_names">Preencha o nome das duas redes.</string>
+    <string name="validate_different">Os nomes das duas redes precisam ser diferentes.</string>
+    <string name="validate_password">A senha de cada rede precisa ter de 8 a 63 caracteres.</string>
+    <string name="smart_wifi_check">Já desativei o \"Wi-Fi inteligente\" (trocar para dados móveis) nas configurações do Wi-Fi da Samsung. Sem isso, o Android pode mandar a internet para os dados móveis.</string>
+    <string name="saved_networks_check">Já esqueci, nas configurações do Wi-Fi, as redes salvas com o mesmo nome: %1$s. Necessário: com elas salvas, o Android ignora a troca feita pelo app. Caminho: Configurações > Conexões > Wi-Fi > engrenagem ao lado da rede > Esquecer.</string>
+    <string name="open_wifi_settings">Abrir configurações de Wi-Fi</string>
+
+    <!-- Home -->
+    <string name="home_missing_perms">Faltam permissões</string>
+    <string name="home_missing_perms_text">Sem elas o app não consegue ler a rede e o sinal.</string>
+    <string name="home_setup_needed">Falta configurar as redes</string>
+    <string name="home_setup_needed_text">Informe a rede de 2,4 GHz e a de 5 GHz da sua casa para começar.</string>
+    <string name="home_setup_button">Configurar redes</string>
+    <string name="home_saved_warning_title">Atenção: rede salva no Android</string>
+    <string name="home_saved_warning_text">O app pediu uma troca de banda, mas o Android não usou a sugestão do app. Isso acontece quando as redes \"%1$s\" e \"%2$s\" estão salvas no Wi-Fi do celular. Esqueça as duas: Configurações > Conexões > Wi-Fi > engrenagem ao lado da rede > Esquecer.</string>
+    <string name="home_open_wifi">Abrir Wi-Fi</string>
+    <string name="home_already_forgot">Já esqueci</string>
+    <string name="home_connected_network">Rede conectada</string>
+    <string name="home_no_wifi">Sem Wi-Fi</string>
+    <string name="home_using_mobile">Usando dados móveis.</string>
+    <string name="home_no_internet">Sem conexão com a internet.</string>
+    <string name="home_hidden_name">(nome oculto)</string>
+    <string name="home_outside_pair">Fora das redes configuradas: o app não interfere.</string>
+    <string name="home_your_networks">Suas redes</string>
+    <string name="home_legend">Verde: sinal bom • Amarelo: razoável • Vermelho: ruim (no 5 GHz, é quando o app passa para o 2,4 GHz).</string>
+    <string name="home_auto_on">Troca automática: ligada</string>
+    <string name="home_auto_off">Troca automática: desligada</string>
+
+    <!-- Automation -->
+    <string name="home_service_stopped">O serviço não está rodando agora. Ele é religado quando você abre o app.</string>
+
+    <!-- Home -->
+    <string name="home_last_switch">Última troca: %1$s</string>
+    <string name="home_btn_automation">Ajustes da automação</string>
+    <string name="home_btn_networks">Redes</string>
+    <string name="home_btn_advanced">Avançado (painel técnico e log)</string>
+    <string name="card_connected_now">%1$s • conectada agora</string>
+    <string name="card_not_detected">Não detectada agora (fora de alcance ou varredura antiga).</string>
+    <string name="card_signal">%1$d dBm • sinal %2$s</string>
+    <string name="card_seen_ago">visto há %1$d s</string>
+    <string name="card_below_leave">Abaixo de %1$d dBm: o app passa para o 2,4 GHz, se ele estiver disponível.</string>
+    <string name="card_link_speed">Velocidade do link: %1$d Mbps</string>
+    <string name="card_access_point">Ponto de acesso: %1$s</string>
+    <string name="card_unavailable">indisponível</string>
+    <string name="card_internet_wifi">Internet saindo pelo Wi-Fi</string>
+    <string name="card_internet_mobile">Internet saindo pelos dados móveis</string>
+    <string name="card_validated">Wi-Fi com internet validada</string>
+    <string name="card_not_validated">Wi-Fi sem internet validada</string>
+
+    <!-- Automation -->
+    <string name="auto_title_first">Quase pronto</string>
+    <string name="auto_title">Ajustes da automação</string>
+    <string name="auto_intro">Ligue a troca automática e faça os dois ajustes abaixo para ela funcionar bem no seu celular.</string>
+    <string name="auto_switch_title">Troca automática</string>
+    <string name="auto_switch_desc">Passa para o 2,4 GHz quando o 5 GHz está fraco e volta ao 5 GHz quando melhora.</string>
+    <string name="auto_msg_setup_first">Configure as duas redes antes de ligar.</string>
+    <string name="auto_msg_grant_first">Conceda as permissões antes de ligar.</string>
+    <string name="auto_works_well">Para funcionar bem</string>
+    <string name="auto_perm_ok">Permissões concedidas</string>
+    <string name="auto_grant_short">Conceder</string>
+    <string name="auto_battery">App sem limite de bateria (evita que a Samsung suspenda o serviço)</string>
+    <string name="auto_exempt">Isentar</string>
+    <string name="auto_msg_battery_fail">Não consegui abrir as configurações de bateria.</string>
+    <string name="auto_names_pair">\"%1$s\" e \"%2$s\"</string>
+    <string name="auto_names_fallback">das suas duas redes</string>
+    <string name="auto_msg_wifi_fail">Não consegui abrir as configurações de Wi-Fi.</string>
+    <string name="auto_suspected">O app detectou que o Android não usou a troca pedida: provavelmente ainda há uma rede salva com o mesmo nome.</string>
+    <string name="auto_tip">Dica: sem esses ajustes a troca automática pode falhar. Você pode voltar aqui depois, em \"Ajustes da automação\", na tela inicial.</string>
+    <string name="auto_finish">Concluir configuração inicial</string>
+
+    <!-- Setup -->
+    <string name="setup_sent_first">Preferência pelo 5 GHz enviada ao Android: %1$s</string>
+    <string name="setup_sent">Enviado ao Android: %1$s</string>
+    <string name="setup_accept">Se o Android pedir autorização para o app sugerir redes, aceite.</string>
+    <string name="setup_reconnect">O celular pode reconectar em alguns segundos.</string>
+    <string name="setup_pending">Elas serão enviadas ao Android quando as permissões estiverem concedidas.</string>
+    <string name="setup_cant_protect">Não consegui proteger as senhas neste aparelho. Tente de novo.</string>
+    <string name="setup_title">Suas redes</string>
+    <string name="setup_manage_intro">Por segurança, as senhas salvas não são mostradas. Para trocar o nome ou a senha de uma rede, use os botões abaixo. Se mudar o nome, digite exatamente como aparece no Wi-Fi: maiúsculas e minúsculas contam.</string>
+    <string name="setup_net_24">Rede de 2,4 GHz</string>
+    <string name="setup_net_5">Rede de 5 GHz</string>
+    <string name="setup_first_intro">Informe a rede de 2,4 GHz e a de 5 GHz da sua casa. Elas precisam ter nomes diferentes (por exemplo \"casa\" e \"casa5G\"). Digite exatamente como aparecem no Wi-Fi: maiúsculas e minúsculas contam. Para não errar o nome, conecte o celular à rede e toque em \"Usar atual\", dentro do campo. A senha de cada rede precisa ser WPA2.</string>
+    <string name="setup_cant_read_name">Não consegui ler o nome da rede conectada. Conecte o celular a essa rede e confira as permissões.</string>
+    <string name="setup_save">Salvar</string>
+    <string name="setup_save_again">Salvar de novo</string>
+    <string name="setup_saved_prefix">Redes salvas. %1$s</string>
+    <string name="setup_continue">Continuar</string>
+    <string name="setup_change_name_title">Mudar o nome da rede de %1$s</string>
+    <string name="setup_change_pass_title">Mudar a senha da rede de %1$s</string>
+    <string name="setup_new_name">Novo nome</string>
+    <string name="setup_new_pass">Nova senha (8 a 63 caracteres)</string>
+    <string name="setup_name_updated">Nome da rede de %1$s atualizado</string>
+    <string name="setup_pass_updated">Senha da rede de %1$s atualizada</string>
+    <string name="setup_name_label">Nome: %1$s</string>
+    <string name="setup_pass_hidden">Senha: salva e oculta</string>
+    <string name="setup_btn_change_name">Mudar o nome da rede</string>
+    <string name="setup_btn_change_pass">Mudar a senha</string>
+    <string name="setup_hide">Ocultar</string>
+    <string name="setup_show">Mostrar</string>
+    <string name="setup_use_current">Usar atual</string>
+    <string name="setup_cancel">Cancelar</string>
+    <string name="setup_field_name">Nome da rede</string>
+    <string name="setup_field_pass">Senha</string>
+    <string name="setup_band_24_short">2,4 GHz</string>
+
+    <!-- Suggestions -->
+    <string name="sug_title">Sugestões</string>
+    <string name="sug_intro">O app leu o próprio histórico e notou o seguinte. Nada muda sem você tocar em um botão.</string>
+    <string name="sug_applied">Aplicado: %1$s %2$d → %3$d dBm.</string>
+    <string name="sug_undo">Desfazer</string>
+    <string name="sug_apply">Aplicar</string>
+    <string name="sug_ignore">Ignorar</string>
+    <string name="sug_got_it">Entendi</string>
+    <string name="sug_change_line">%1$s: %2$d → %3$d dBm</string>
+    <string name="param_return5">Voltar ao 5 GHz a partir de</string>
+    <string name="param_min24">Só sair do 5 GHz se o 2,4 GHz estiver a partir de</string>
+    <string name="limit_leave5">O limite de saída do 5 GHz precisa ficar entre %1$d e %2$d dBm.</string>
+    <string name="limit_return5">O limite de volta ao 5 GHz precisa ficar entre %1$d e %2$d dBm.</string>
+    <string name="limit_hysteresis">O limite de volta precisa ficar pelo menos %1$d dBm acima do de saída.</string>
+    <string name="limit_min24">O mínimo do 2,4 GHz precisa ficar entre %1$d e %2$d dBm.</string>
+    <string name="an_return5_title">Voltas ao 5 GHz com sinal fraco demais</string>
+    <string name="an_return5_reason">Das %1$d voltas ao 5 GHz, %2$d falharam (o Android reconectou no 2,4 GHz), com o 5 GHz visto %3$s. As %4$d que deram certo foram com o 5 GHz a partir de %5$d dBm. Subir o limite de volta evita tentar com um sinal que o Android recusa (cada tentativa derruba o Wi-Fi por alguns segundos).</string>
+    <string name="an_fail_at_one">%1$d dBm</string>
+    <string name="an_fail_at_range">entre %1$d e %2$d dBm</string>
+    <string name="an_min24_title">Saídas do 5 GHz que deixaram o celular sem Wi-Fi</string>
+    <string name="an_min24_reason">%1$d saída(s) do 5 GHz levaram mais de 5 minutos para conectar no 2,4 GHz, com o 2,4 GHz visto a até %2$d dBm. As %3$d que conectaram rápido tinham o 2,4 GHz a partir de %4$d dBm. Subir o mínimo do 2,4 GHz faz o app ficar no 5 GHz nesses casos, em vez de ficar sem Wi-Fi.</string>
+    <string name="an_burst_title">Quedas do Wi-Fi em rajadas no %1$s</string>
+    <string name="an_burst_reason">Em %1$d dia(s) o Wi-Fi do %2$s caiu sozinho %3$d vezes ou mais em até 3 horas. A maior rajada foi de %4$d quedas, entre %5$s e %6$s de %7$s. Isso costuma vir do roteador ou da mesh, e não do app: vale falar com a operadora levando esses horários.</string>
+    <string name="an_mobile_title">Internet indo para os dados móveis</string>
+    <string name="an_mobile_confirmed">A internet passou %1$d vezes para os dados móveis sem o Wi-Fi cair, mesmo com o \"Wi-Fi inteligente\" marcado como desativado. Confira se a opção está mesmo desligada nas configurações do Wi-Fi da Samsung.</string>
+    <string name="an_mobile_unconfirmed">A internet passou %1$d vezes para os dados móveis sem o Wi-Fi cair. Costuma ser o \"Wi-Fi inteligente\" da Samsung (trocar para dados móveis quando o Wi-Fi está ruim). Desative-o nas configurações do Wi-Fi.</string>
+    <string name="an_restart_title">O Android encerrou o serviço</string>
+    <string name="an_restart_no_exempt">O Android encerrou o app %1$d vezes e o serviço voltou sozinho. O app não está isento da otimização de bateria: isente-o em \"Ajustes da automação\" para isso acontecer menos.</string>
+    <string name="an_restart_exempt">O Android encerrou o app %1$d vezes e o serviço voltou sozinho, mesmo com a isenção da otimização de bateria. É a gestão de memória do aparelho; se a troca falhar nesses momentos, avise.</string>
 </resources>

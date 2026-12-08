@@ -84,7 +84,9 @@ class AnalyzerTest {
     fun suggestsRaisingReturnLimitWhenWeakReturnsFail() {
         val s = Analyzer.analyze(returnsLog(-56, -56, -42, -58), loose).suggestions.single { it.id == "return5" }
         assertEquals(RuleChange(Param.RETURN5, -75, -65), s.change)
-        assertTrue("5 voltas" in s.reason && "1 falharam" in s.reason)
+        assertEquals("an_return5_reason", s.reason.key)
+        assertEquals(5, s.reason.args[0]) // voltas
+        assertEquals(1, s.reason.args[1]) // falhas
     }
 
     @Test
@@ -181,7 +183,8 @@ class AnalyzerTest {
     fun reportsABurstOfDropsOn24Ghz() {
         val s = Analyzer.analyze(dropsLog(7), ctx).suggestions.single { it.id == "burst-24" }
         assertNull(s.change)
-        assertTrue("7 quedas" in s.reason)
+        assertEquals("an_burst_reason", s.reason.key)
+        assertEquals(7, s.reason.args[3]) // quedas na maior rajada
     }
 
     @Test
@@ -219,14 +222,14 @@ class AnalyzerTest {
     @Test
     fun suggestsDisablingSmartWifiWhenInternetKeepsGoingToMobileData() {
         val s = Analyzer.analyze(flipsLog(6, withDropBefore = false), ctx).suggestions.single { it.id == "mobile-flips" }
-        assertTrue("Desative" in s.reason)
+        assertEquals("an_mobile_unconfirmed", s.reason.key)
     }
 
     @Test
     fun textChangesWhenSmartWifiWasConfirmedOff() {
         val confirmed = ctx.copy(smartWifiOffConfirmed = true)
         val s = Analyzer.analyze(flipsLog(6, withDropBefore = false), confirmed).suggestions.single { it.id == "mobile-flips" }
-        assertTrue("mesmo com" in s.reason)
+        assertEquals("an_mobile_confirmed", s.reason.key)
     }
 
     @Test
@@ -261,13 +264,13 @@ class AnalyzerTest {
     @Test
     fun suggestsBatteryExemptionAfterRepeatedSystemRestarts() {
         val s = Analyzer.analyze(restartsLog(2, 0), ctx).suggestions.single { it.id == "restarts" }
-        assertTrue("isente" in s.reason)
+        assertEquals("an_restart_no_exempt", s.reason.key)
     }
 
     @Test
     fun textChangesWhenAlreadyExempt() {
         val s = Analyzer.analyze(restartsLog(3, 0), ctx.copy(batteryExempt = true)).suggestions.single { it.id == "restarts" }
-        assertTrue("mesmo com a isenção" in s.reason)
+        assertEquals("an_restart_exempt", s.reason.key)
     }
 
     @Test

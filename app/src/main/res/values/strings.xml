@@ -15,8 +15,155 @@
     <string name="perm_intro">The app switches by itself between your home 2.4 GHz and 5 GHz networks. Before you add the networks, it needs a few permissions:</string>
     <string name="perm_list">• Location: Android only lets an app read the name and signal of Wi-Fi networks with this permission. The app does not use GPS and does not store your position.\n• Nearby Wi-Fi devices: to see the surrounding networks.\n• Notifications: for the service\'s ongoing notice and the reminder after the phone restarts.</string>
     <string name="perm_choose">When Android asks, choose \"Precise\" location (not \"Approximate\") and \"While using the app\".</string>
+
+    <!-- Home -->
     <string name="perm_grant">Grant permissions</string>
+
+    <!-- Permissions -->
     <string name="perm_denied">Permissions are missing. Without them the app cannot read the networks. If Android no longer shows the request, open the app settings and grant them there.</string>
     <string name="perm_open_settings">Open app settings</string>
     <string name="perm_continue_anyway">Continue anyway</string>
+
+    <!-- Shared -->
+    <string name="band_24">2.4 GHz</string>
+    <string name="band_5">5 GHz</string>
+    <string name="band_6">6 GHz</string>
+    <string name="band_unknown">?</string>
+    <string name="quality_good">Good</string>
+    <string name="quality_fair">Fair</string>
+    <string name="quality_bad">Poor</string>
+    <string name="validate_fill_names">Fill in the names of both networks.</string>
+    <string name="validate_different">The two network names must be different.</string>
+    <string name="validate_password">Each network\'s password must be 8 to 63 characters long.</string>
+    <string name="smart_wifi_check">I have turned off \"Smart network switch\" (switch to mobile data) in the Samsung Wi-Fi settings. Without that, Android may send the internet over mobile data.</string>
+    <string name="saved_networks_check">I have forgotten, in the Wi-Fi settings, the saved networks with the same name: %1$s. Required: while they are saved, Android ignores the switch made by the app. Path: Settings > Connections > Wi-Fi > gear next to the network > Forget.</string>
+    <string name="open_wifi_settings">Open Wi-Fi settings</string>
+
+    <!-- Home -->
+    <string name="home_missing_perms">Permissions missing</string>
+    <string name="home_missing_perms_text">Without them the app cannot read the network and its signal.</string>
+    <string name="home_setup_needed">Networks not set up yet</string>
+    <string name="home_setup_needed_text">Enter your home 2.4 GHz and 5 GHz networks to get started.</string>
+    <string name="home_setup_button">Set up networks</string>
+    <string name="home_saved_warning_title">Attention: network saved in Android</string>
+    <string name="home_saved_warning_text">The app asked for a band switch, but Android did not use the app\'s suggestion. This happens when the networks \"%1$s\" and \"%2$s\" are saved in the phone\'s Wi-Fi. Forget both: Settings > Connections > Wi-Fi > gear next to the network > Forget.</string>
+    <string name="home_open_wifi">Open Wi-Fi</string>
+    <string name="home_already_forgot">Already forgot</string>
+    <string name="home_connected_network">Connected network</string>
+    <string name="home_no_wifi">No Wi-Fi</string>
+    <string name="home_using_mobile">Using mobile data.</string>
+    <string name="home_no_internet">No internet connection.</string>
+    <string name="home_hidden_name">(hidden name)</string>
+    <string name="home_outside_pair">Outside the configured networks: the app does not interfere.</string>
+    <string name="home_your_networks">Your networks</string>
+    <string name="home_legend">Green: good signal • Yellow: fair • Red: poor (on 5 GHz, this is when the app switches to 2.4 GHz).</string>
+    <string name="home_auto_on">Automatic switching: on</string>
+    <string name="home_auto_off">Automatic switching: off</string>
+
+    <!-- Automation -->
+    <string name="home_service_stopped">The service is not running right now. It is restarted when you open the app.</string>
+
+    <!-- Home -->
+    <string name="home_last_switch">Last switch: %1$s</string>
+    <string name="home_btn_automation">Automation settings</string>
+    <string name="home_btn_networks">Networks</string>
+    <string name="home_btn_advanced">Advanced (technical panel and log)</string>
+    <string name="card_connected_now">%1$s • connected now</string>
+    <string name="card_not_detected">Not detected right now (out of range or old scan).</string>
+    <string name="card_signal">%1$d dBm • %2$s signal</string>
+    <string name="card_seen_ago">seen %1$d s ago</string>
+    <string name="card_below_leave">Below %1$d dBm: the app switches to 2.4 GHz, if it is available.</string>
+    <string name="card_link_speed">Link speed: %1$d Mbps</string>
+    <string name="card_access_point">Access point: %1$s</string>
+    <string name="card_unavailable">unavailable</string>
+    <string name="card_internet_wifi">Internet going out over Wi-Fi</string>
+    <string name="card_internet_mobile">Internet going out over mobile data</string>
+    <string name="card_validated">Wi-Fi with validated internet</string>
+    <string name="card_not_validated">Wi-Fi without validated internet</string>
+
+    <!-- Automation -->
+    <string name="auto_title_first">Almost ready</string>
+    <string name="auto_title">Automation settings</string>
+    <string name="auto_intro">Turn on automatic switching and make the adjustments below so it works well on your phone.</string>
+    <string name="auto_switch_title">Automatic switching</string>
+    <string name="auto_switch_desc">Moves to 2.4 GHz when 5 GHz is weak and returns to 5 GHz when it improves.</string>
+    <string name="auto_msg_setup_first">Set up both networks before turning it on.</string>
+    <string name="auto_msg_grant_first">Grant the permissions before turning it on.</string>
+    <string name="auto_works_well">For it to work well</string>
+    <string name="auto_perm_ok">Permissions granted</string>
+    <string name="auto_grant_short">Grant</string>
+    <string name="auto_battery">App without battery limit (prevents Samsung from suspending the service)</string>
+    <string name="auto_exempt">Exempt</string>
+    <string name="auto_msg_battery_fail">Could not open the battery settings.</string>
+    <string name="auto_names_pair">\"%1$s\" and \"%2$s\"</string>
+    <string name="auto_names_fallback">of your two networks</string>
+    <string name="auto_msg_wifi_fail">Could not open the Wi-Fi settings.</string>
+    <string name="auto_suspected">The app detected that Android did not use the requested switch: there is probably still a saved network with the same name.</string>
+    <string name="auto_tip">Tip: without these adjustments, automatic switching may fail. You can come back later, under \"Automation settings\", on the home screen.</string>
+    <string name="auto_finish">Finish initial setup</string>
+
+    <!-- Setup -->
+    <string name="setup_sent_first">5 GHz preference sent to Android: %1$s</string>
+    <string name="setup_sent">Sent to Android: %1$s</string>
+    <string name="setup_accept">If Android asks for permission for the app to suggest networks, accept.</string>
+    <string name="setup_reconnect">The phone may reconnect within a few seconds.</string>
+    <string name="setup_pending">They will be sent to Android once the permissions are granted.</string>
+    <string name="setup_cant_protect">Could not protect the passwords on this device. Try again.</string>
+    <string name="setup_title">Your networks</string>
+    <string name="setup_manage_intro">For security, saved passwords are not shown. To change the name or password of a network, use the buttons below. If you change the name, type it exactly as it appears in Wi-Fi: upper and lower case matter.</string>
+    <string name="setup_net_24">2.4 GHz network</string>
+    <string name="setup_net_5">5 GHz network</string>
+    <string name="setup_first_intro">Enter your home 2.4 GHz and 5 GHz networks. They must have different names (for example \"home\" and \"home5G\"). Type them exactly as they appear in Wi-Fi: upper and lower case matter. To avoid typos, connect the phone to the network and tap \"Use current\" inside the field. Each network\'s password must be WPA2.</string>
+    <string name="setup_cant_read_name">Could not read the name of the connected network. Connect the phone to that network and check the permissions.</string>
+    <string name="setup_save">Save</string>
+    <string name="setup_save_again">Save again</string>
+    <string name="setup_saved_prefix">Networks saved. %1$s</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_change_name_title">Change the name of the %1$s network</string>
+    <string name="setup_change_pass_title">Change the password of the %1$s network</string>
+    <string name="setup_new_name">New name</string>
+    <string name="setup_new_pass">New password (8 to 63 characters)</string>
+    <string name="setup_name_updated">Name of the %1$s network updated</string>
+    <string name="setup_pass_updated">Password of the %1$s network updated</string>
+    <string name="setup_name_label">Name: %1$s</string>
+    <string name="setup_pass_hidden">Password: saved and hidden</string>
+    <string name="setup_btn_change_name">Change network name</string>
+    <string name="setup_btn_change_pass">Change password</string>
+    <string name="setup_hide">Hide</string>
+    <string name="setup_show">Show</string>
+    <string name="setup_use_current">Use current</string>
+    <string name="setup_cancel">Cancel</string>
+    <string name="setup_field_name">Network name</string>
+    <string name="setup_field_pass">Password</string>
+    <string name="setup_band_24_short">2.4 GHz</string>
+
+    <!-- Suggestions -->
+    <string name="sug_title">Suggestions</string>
+    <string name="sug_intro">The app read its own history and noticed the following. Nothing changes unless you tap a button.</string>
+    <string name="sug_applied">Applied: %1$s %2$d → %3$d dBm.</string>
+    <string name="sug_undo">Undo</string>
+    <string name="sug_apply">Apply</string>
+    <string name="sug_ignore">Ignore</string>
+    <string name="sug_got_it">Got it</string>
+    <string name="sug_change_line">%1$s: %2$d → %3$d dBm</string>
+    <string name="param_return5">Return to 5 GHz from</string>
+    <string name="param_min24">Only leave 5 GHz if 2.4 GHz is at least</string>
+    <string name="limit_leave5">The 5 GHz leave threshold must be between %1$d and %2$d dBm.</string>
+    <string name="limit_return5">The 5 GHz return threshold must be between %1$d and %2$d dBm.</string>
+    <string name="limit_hysteresis">The return threshold must be at least %1$d dBm above the leave threshold.</string>
+    <string name="limit_min24">The 2.4 GHz minimum must be between %1$d and %2$d dBm.</string>
+    <string name="an_return5_title">Returns to 5 GHz with too weak a signal</string>
+    <string name="an_return5_reason">Of %1$d returns to 5 GHz, %2$d failed (Android reconnected on 2.4 GHz), with 5 GHz seen at %3$s. The %4$d that worked had 5 GHz at %5$d dBm or better. Raising the return threshold avoids trying with a signal Android refuses (each attempt drops Wi-Fi for a few seconds).</string>
+    <string name="an_fail_at_one">%1$d dBm</string>
+    <string name="an_fail_at_range">between %1$d and %2$d dBm</string>
+    <string name="an_min24_title">Exits from 5 GHz that left the phone without Wi-Fi</string>
+    <string name="an_min24_reason">%1$d exit(s) from 5 GHz took more than 5 minutes to connect on 2.4 GHz, with 2.4 GHz seen at up to %2$d dBm. The %3$d that connected quickly had 2.4 GHz at %4$d dBm or better. Raising the 2.4 GHz minimum makes the app stay on 5 GHz in those cases instead of losing Wi-Fi.</string>
+    <string name="an_burst_title">Wi-Fi drops in bursts on %1$s</string>
+    <string name="an_burst_reason">On %1$d day(s) the %2$s Wi-Fi dropped by itself %3$d times or more within 3 hours. The largest burst was %4$d drops, between %5$s and %6$s on %7$s. This usually comes from the router or mesh, not the app: it is worth talking to your provider with these times.</string>
+    <string name="an_mobile_title">Internet going to mobile data</string>
+    <string name="an_mobile_confirmed">The internet moved to mobile data %1$d times without Wi-Fi dropping, even with \"Smart network switch\" marked as off. Check that the option is really off in the Samsung Wi-Fi settings.</string>
+    <string name="an_mobile_unconfirmed">The internet moved to mobile data %1$d times without Wi-Fi dropping. This is usually Samsung\'s \"Smart network switch\" (switching to mobile data when Wi-Fi is poor). Turn it off in the Wi-Fi settings.</string>
+    <string name="an_restart_title">Android stopped the service</string>
+    <string name="an_restart_no_exempt">Android stopped the app %1$d times and the service came back by itself. The app is not exempt from battery optimization: exempt it under \"Automation settings\" so this happens less.</string>
+    <string name="an_restart_exempt">Android stopped the app %1$d times and the service came back by itself, even with the battery optimization exemption. It is the device\'s memory management; if switching fails at those moments, let us know.</string>
 </resources>
