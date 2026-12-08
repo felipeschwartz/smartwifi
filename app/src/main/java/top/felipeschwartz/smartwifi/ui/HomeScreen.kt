@@ -63,6 +63,8 @@ fun HomeScreen(
     var serviceRunning by remember { mutableStateOf(WifiGuardService.running) }
     var lastSwitch by remember { mutableStateOf(store.lastSwitch) }
     var suspected by remember { mutableStateOf(store.savedNetworkSuspected) }
+    var killMs by remember { mutableStateOf(store.lastKillMs) }
+    var killDismissedMs by remember { mutableStateOf(store.killNoticeDismissedMs) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -82,6 +84,8 @@ fun HomeScreen(
             serviceRunning = WifiGuardService.running
             lastSwitch = store.lastSwitch
             suspected = store.savedNetworkSuspected
+            killMs = store.lastKillMs
+            killDismissedMs = store.killNoticeDismissedMs
             connection = monitor.current()
             internet = monitor.internet()
             scan = monitor.scanFor(
@@ -157,6 +161,33 @@ fun HomeScreen(
                             store.savedNetworksForgotten = true
                             suspected = false
                         }) { Text(stringResource(R.string.home_already_forgot)) }
+                    }
+                }
+            }
+        }
+
+        // --- Aviso: o Android encerrou o serviço (mostra por 14 dias, até o usuário dispensar) ---
+        val recentKill = killMs > killDismissedMs && System.currentTimeMillis() - killMs < 14L * 24 * 3600 * 1000
+        if (recentKill && pair.isComplete) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.home_killed_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        stringResource(R.string.home_killed_text, store.killCount),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { openAppSettings(context) }) {
+                            Text(stringResource(R.string.home_killed_open))
+                        }
+                        OutlinedButton(onClick = {
+                            store.killNoticeDismissedMs = killMs
+                            killDismissedMs = killMs
+                        }) { Text(stringResource(R.string.home_killed_ok)) }
                     }
                 }
             }

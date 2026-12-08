@@ -130,7 +130,7 @@ fun MainScreen(
     }
 
     fun stopGuard() {
-        context.stopService(Intent(context, WifiGuardService::class.java))
+        top.felipeschwartz.smartwifi.ui.stopGuard(context)
     }
 
     fun requestBatteryExemption() {

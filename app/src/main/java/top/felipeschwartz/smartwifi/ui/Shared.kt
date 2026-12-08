@@ -28,6 +28,7 @@ import top.felipeschwartz.smartwifi.rules.Rules
 import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
 import top.felipeschwartz.smartwifi.wifi.NetworkPair
+import top.felipeschwartz.smartwifi.wifi.PairStore
 
 /** Qualidade do sinal, que define a cor dos cartões (verde, amarelo, vermelho). */
 internal enum class Quality { GOOD, FAIR, BAD }
@@ -133,6 +134,16 @@ internal fun requestBatteryExemption(context: Context): Boolean {
     }
 }
 
+/** Abre a página do app nas configurações do Android (de lá se chega a "Bateria"). */
+internal fun openAppSettings(context: Context): Boolean = try {
+    context.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+    )
+    true
+} catch (e: Exception) {
+    false
+}
+
 /** Abre as configurações de Wi-Fi do Android. Devolve false se não conseguiu abrir. */
 internal fun openWifiSettings(context: Context): Boolean = try {
     context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
@@ -145,7 +156,9 @@ internal fun startGuard(context: Context) {
     ContextCompat.startForegroundService(context, Intent(context, WifiGuardService::class.java))
 }
 
+/** Para o serviço a pedido do app: apaga a marca "estou vivo", para não contar como encerrado pelo Android. */
 internal fun stopGuard(context: Context) {
+    PairStore(context).serviceAlive = false
     context.stopService(Intent(context, WifiGuardService::class.java))
 }
 

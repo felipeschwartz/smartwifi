@@ -176,6 +176,40 @@ class PairStore(context: Context) {
             prefs.edit().putBoolean("smartOff", value).apply()
         }
 
+    /** O serviço marcou "estou vivo" ao iniciar; só o próprio app apaga a marca ao parar (ver ServiceKill). */
+    var serviceAlive: Boolean
+        get() = prefs.getBoolean("serviceAlive", false)
+        set(value) {
+            prefs.edit().putBoolean("serviceAlive", value).apply()
+        }
+
+    /** Hora do boot (ms) vista na última partida do serviço. */
+    var serviceBootMs: Long
+        get() = prefs.getLong("serviceBootMs", 0L)
+        set(value) {
+            prefs.edit().putLong("serviceBootMs", value).apply()
+        }
+
+    /** Quantas vezes o Android encerrou o serviço, e quando foi a última (ms desde 1970; 0 = nunca). */
+    var killCount: Int
+        get() = prefs.getInt("killCount", 0)
+        set(value) {
+            prefs.edit().putInt("killCount", value).apply()
+        }
+
+    var lastKillMs: Long
+        get() = prefs.getLong("lastKillMs", 0L)
+        set(value) {
+            prefs.edit().putLong("lastKillMs", value).apply()
+        }
+
+    /** Valor de [lastKillMs] que o usuário já viu e dispensou no aviso do painel. */
+    var killNoticeDismissedMs: Long
+        get() = prefs.getLong("killDismissedMs", 0L)
+        set(value) {
+            prefs.edit().putLong("killDismissedMs", value).apply()
+        }
+
     /** Ids das sugestões do analisador que o usuário dispensou. */
     var ignoredSuggestions: Set<String>
         get() = prefs.getStringSet("ignoredSuggestions", emptySet())?.toSet() ?: emptySet()

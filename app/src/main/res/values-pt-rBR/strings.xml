@@ -262,4 +262,10 @@
     <string name="an_node_reason">%1$d de %2$d quedas do Wi-Fi aconteceram quando o celular estava no ponto %3$s, que aparece em só %4$d%% das conexões. Esse ponto (um nó da mesh) pode estar com problema, longe demais da central ou com interferência: vale mudá-lo de lugar, reiniciá-lo ou trocar o cabo dele.</string>
     <string name="an_hour_title">As quedas acontecem sempre no mesmo horário</string>
     <string name="an_hour_reason">%1$d de %2$d quedas do Wi-Fi aconteceram entre %3$s e %4$s, em %5$d dias diferentes. Horário fixo costuma indicar reinício automático do roteador ou da mesh, ou interferência de algum equipamento que liga nessa hora: vale conferir a agenda do roteador e falar com a operadora levando esse horário.</string>
+
+    <!-- Home -->
+    <string name="home_killed_title">O Android encerrou o serviço</string>
+    <string name="home_killed_text">O Android encerrou a troca automática %1$d vez(es) sem você pedir, e o app a religou ao ser aberto. Na Samsung, para evitar:\n1. Configurações > Aplicativos > Smart Wifi > Bateria > Sem restrições.\n2. Configurações > Bateria > Limites de uso em segundo plano > Apps que nunca entram em repouso > adicione o Smart Wifi.\n3. Não feche o app em \"Recentes\" com o botão de limpar tudo.</string>
+    <string name="home_killed_open">Abrir configurações do app</string>
+    <string name="home_killed_ok">Entendi</string>
 </resources>
