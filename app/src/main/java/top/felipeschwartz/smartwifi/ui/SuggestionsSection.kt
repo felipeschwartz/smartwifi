@@ -70,7 +70,7 @@ fun SuggestionsSection(store: PairStore) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Sugestões", style = MaterialTheme.typography.titleMedium)
             Text(
-                "O app leu o próprio histórico e notou o que abaixo. Nada muda sem você tocar em um botão.",
+                "O app leu o próprio histórico e notou o seguinte. Nada muda sem você tocar em um botão.",
                 style = MaterialTheme.typography.bodySmall,
             )
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }

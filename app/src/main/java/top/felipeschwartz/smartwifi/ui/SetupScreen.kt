@@ -108,7 +108,7 @@ fun SetupScreen(
         pair = newPair
         AppLog.add("Redes atualizadas ($what): ${newPair.ssid24} / ${newPair.ssid5}")
         val result = refreshSuggestions(context)
-        savedMessage = "$what atualizado. " + resultText(result, firstUse = false)
+        savedMessage = "$what. " + resultText(result, firstUse = false)
         saveCount++
         return null
     }
@@ -251,7 +251,7 @@ fun SetupScreen(
                     isName -> pair.copy(ssid5 = value)
                     else -> pair.copy(pass5 = value)
                 }
-                val what = (if (isName) "Nome" else "Senha") + " da rede de $bandLabel"
+                val what = if (isName) "Nome da rede de $bandLabel atualizado" else "Senha da rede de $bandLabel atualizada"
                 val problem = commit(newPair, what)
                 if (problem == null) edit = null
                 problem
