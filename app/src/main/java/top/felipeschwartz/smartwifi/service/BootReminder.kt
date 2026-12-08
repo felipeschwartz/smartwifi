@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import top.felipeschwartz.smartwifi.R
 import top.felipeschwartz.smartwifi.AppLog
 import top.felipeschwartz.smartwifi.MainActivity
 
@@ -41,7 +42,7 @@ object BootReminder {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_wifi)
             .setContentTitle("Smart Wifi parado")
             .setContentText("O celular reiniciou. Toque para abrir o app e reativar a troca automática de rede.")
             .setStyle(
