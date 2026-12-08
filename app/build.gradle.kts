@@ -19,8 +19,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Assinatura de release: lê a chave de keystore.properties (na raiz do projeto, fora do Git).
+    // Sem esse arquivo o build de release sai sem assinatura e o Android Studio/Gradle continua funcionando.
+    val keystoreFile = rootProject.file("keystore.properties")
+    val keystoreProps = java.util.Properties()
+    if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProps.load(it) }
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
