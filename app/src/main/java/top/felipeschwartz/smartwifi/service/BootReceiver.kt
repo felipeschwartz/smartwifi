@@ -14,6 +14,6 @@ class BootReceiver : BroadcastReceiver() {
         if (!PairStore(context).autoEnabled) return
         AppLog.init(context)
         AppLog.add("BOOT: o celular reiniciou; avisando o usuário para abrir o app.")
-        BootReminder.show(context)
+        BootReminder.show(top.felipeschwartz.smartwifi.i18n.LanguageStore.wrap(context))
     }
 }

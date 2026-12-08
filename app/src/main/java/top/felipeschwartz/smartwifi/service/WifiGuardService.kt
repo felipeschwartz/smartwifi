@@ -149,6 +149,11 @@ class WifiGuardService : Service() {
         }
     }
 
+    /** Aplica o idioma escolhido no app aos textos da notificação. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(top.felipeschwartz.smartwifi.i18n.LanguageStore.wrap(newBase))
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {

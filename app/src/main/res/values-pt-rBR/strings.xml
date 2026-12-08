@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Common -->
+    <string name="app_name" translatable="false">Smart Wifi</string>
+    <string name="back">Voltar</string>
+
+    <!-- Language -->
+    <string name="language_title">Idioma</string>
+    <string name="language_intro">Escolha o idioma do app. A mudança vale na hora.</string>
+    <string name="language_button">Language / Idioma</string>
+
+    <!-- Permissions -->
+    <string name="perm_welcome">Bem-vindo ao Smart Wifi</string>
+    <string name="perm_intro">O app troca sozinho entre as redes de 2,4 GHz e de 5 GHz da sua casa. Antes de cadastrar as redes, ele precisa de algumas permissões:</string>
+    <string name="perm_list">• Localização: o Android só deixa um app ler o nome e o sinal das redes Wi-Fi com essa permissão. O app não consulta o GPS nem guarda a sua posição.\n• Dispositivos Wi-Fi por perto: para ver as redes ao redor.\n• Notificações: para o aviso fixo do serviço e o lembrete depois de reiniciar o celular.</string>
+    <string name="perm_choose">Quando o Android perguntar, escolha a localização \"Precisa\" (não \"Aproximada\") e \"Durante o uso do app\".</string>
+    <string name="perm_grant">Conceder permissões</string>
+    <string name="perm_denied">Faltam permissões. Sem elas o app não consegue ler as redes. Se o Android não mostrar mais o pedido, abra as configurações do app e conceda lá.</string>
+    <string name="perm_open_settings">Abrir configurações do app</string>
+    <string name="perm_continue_anyway">Continuar mesmo assim</string>
+</resources>

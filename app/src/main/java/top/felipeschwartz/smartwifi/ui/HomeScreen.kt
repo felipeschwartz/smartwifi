@@ -23,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import top.felipeschwartz.smartwifi.R
 import top.felipeschwartz.smartwifi.rules.Rules
 import top.felipeschwartz.smartwifi.service.WifiGuardService
 import top.felipeschwartz.smartwifi.wifi.Band
@@ -44,6 +46,7 @@ fun HomeScreen(
     onOpenSetup: () -> Unit,
     onOpenAutomation: () -> Unit,
     onOpenAdvanced: () -> Unit,
+    onOpenLanguage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -226,6 +229,9 @@ fun HomeScreen(
         }
         OutlinedButton(onClick = onOpenAdvanced, modifier = Modifier.fillMaxWidth()) {
             Text("Avançado (painel técnico e log)")
+        }
+        OutlinedButton(onClick = onOpenLanguage, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.language_button))
         }
     }
 }

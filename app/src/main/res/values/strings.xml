@@ -1,3 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Smart Wifi</string>
+
+    <!-- Common -->
+    <string name="app_name" translatable="false">Smart Wifi</string>
+    <string name="back">Back</string>
+
+    <!-- Language -->
+    <string name="language_title">Language</string>
+    <string name="language_intro">Choose the language of the app. The change applies right away.</string>
+    <string name="language_button">Language / Idioma</string>
+
+    <!-- Permissions -->
+    <string name="perm_welcome">Welcome to Smart Wifi</string>
+    <string name="perm_intro">The app switches by itself between your home 2.4 GHz and 5 GHz networks. Before you add the networks, it needs a few permissions:</string>
+    <string name="perm_list">• Location: Android only lets an app read the name and signal of Wi-Fi networks with this permission. The app does not use GPS and does not store your position.\n• Nearby Wi-Fi devices: to see the surrounding networks.\n• Notifications: for the service\'s ongoing notice and the reminder after the phone restarts.</string>
+    <string name="perm_choose">When Android asks, choose \"Precise\" location (not \"Approximate\") and \"While using the app\".</string>
+    <string name="perm_grant">Grant permissions</string>
+    <string name="perm_denied">Permissions are missing. Without them the app cannot read the networks. If Android no longer shows the request, open the app settings and grant them there.</string>
+    <string name="perm_open_settings">Open app settings</string>
+    <string name="perm_continue_anyway">Continue anyway</string>
 </resources>
