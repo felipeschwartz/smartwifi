@@ -29,6 +29,7 @@ The thresholds and waiting times can be adjusted on the **Advanced** screen.
 
 ## Screens
 
+- **Language:** English or Brazilian Portuguese. The first screen asks which one (or "Automatic", which follows the phone's language); it can be changed later with the **Language / Idioma** button on the dashboard. Texts live in `res/values/strings.xml` (English) and `res/values-pt-rBR/strings.xml`. The log stays in Portuguese on purpose, because the in-app analyzer reads it.
 - **First use:** permissions, network setup, final settings (automatic switching, battery, saved networks, Samsung "Smart Wi-Fi").
 - **Networks:** once saved, it shows only the names; passwords are never shown again, and there are buttons to change the name and the password of each network.
 - **Dashboard:** a card for each network in the pair, colored by signal: green (good), yellow (fair), red (poor; on 5 GHz this is the point where the app moves to 2.4 GHz). It shows the connected network, the link speed, where the internet is going out and the last switch. When the app notices something in its own history (for example, returns to 5 GHz that fail at a weak signal), a **Suggestions** card appears with Apply, Ignore and Undo; nothing changes on its own.
